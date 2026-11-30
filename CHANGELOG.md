@@ -2,7 +2,7 @@
 
 ### Added
 
-- Paste a column of IDs into the All Samples search box to show exact matches by sample ID, name, LIMS ID, lab ID, or sequencing run. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Paste a column of IDs into the All Samples search box to show exact matches by sample ID, name, LIMS ID, lab ID, or sequencing run. [#693](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/693)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
 - Add Doctor alert output for cron with a configurable list of affected samples per check. Doctor checks SKA and MinHash by default and offers alignment checks via `--include-alignments`. [#667](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/667)
 - Add a green selection icon to basket notice groups to keep only their samples in the basket and recheck compatibility. [#666](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/666)
