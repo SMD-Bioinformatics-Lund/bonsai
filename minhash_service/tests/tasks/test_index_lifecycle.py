@@ -10,7 +10,7 @@ from minhash_service.analysis.similarity import filter_search_results
 from minhash_service.core.config import Settings
 from minhash_service.integrity import checker
 from minhash_service.integrity.report_model import InitiatorType
-from minhash_service.signatures.index import create_index_store, get_index_path
+from minhash_service.signatures.index import AddResult, create_index_store, get_index_path
 from minhash_service.signatures.io import write_signatures
 from minhash_service.signatures.models import IndexFormat, SignatureRecord
 from minhash_service.tasks import handlers
@@ -42,6 +42,9 @@ def collection(tmp_path, monkeypatch, request):
             )
     repo = Mock()
     repo.get_all_signatures.side_effect = lambda: iter(records.values())
+    repo.get_unindexed_signatures.side_effect = lambda: (
+        record for record in records.values() if not record.has_been_indexed
+    )
     repo.get_by_sample_id_or_checksum.side_effect = (
         lambda sample_id=None, checksum=None, kmer_size=None: [
             r
@@ -73,6 +76,52 @@ def collection(tmp_path, monkeypatch, request):
     monkeypatch.setattr(handlers, "create_audit_trail_repo", lambda: Mock())
     index = create_index_store(get_index_path(tmp_path, request.param), request.param)
     return settings, records, repo, index, signatures
+
+
+def test_pending_uploads_share_one_index_update(collection, monkeypatch):
+    settings, records, _, index, signatures = collection
+    records["sample-0-1"].exclude_from_analysis = True
+    records["sample-1-2"].marked_for_deletion = True
+    records["sample-2-3"].kmer_size = 21
+    update = Mock(wraps=index.add_signatures)
+    monkeypatch.setattr(index, "add_signatures", update)
+    monkeypatch.setattr(handlers, "create_index_store", lambda *args, **kwargs: index)
+
+    first = handlers.add_to_index(["sample-0-0"], batch_pending=True)
+    covered = handlers.add_to_index(["sample-1-0"], batch_pending=True)
+    excluded = handlers.add_to_index(["sample-0-1"], batch_pending=True)
+
+    assert first["added_count"] == 3
+    assert covered["is_successful"] and covered["added_count"] == 0
+    assert excluded["is_successful"] and excluded["added_count"] == 0
+    update.assert_called_once()
+    assert {sid for sid, record in records.items() if not record.has_been_indexed} == {
+        "sample-0-1",
+        "sample-1-2",
+        "sample-2-3",
+    }
+    fresh = create_index_store(index.index_path, settings.index_format)
+    assert fresh.list_signature_checksums() == {sig.md5sum() for sig in signatures}
+
+
+def test_pending_uploads_remain_pending_after_failed_update(collection, monkeypatch):
+    _, records, _, index, _ = collection
+    bad_record = records["sample-1-2"]
+    bad_record.signature_checksum = "incorrect"
+    monkeypatch.setattr(handlers, "create_index_store", lambda *args, **kwargs: index)
+    failure = AddResult(
+        is_successful=False, warnings=["write failed"], added_count=0, added_md5s=[]
+    )
+    with monkeypatch.context() as failed:
+        failed.setattr(index, "add_signatures", Mock(return_value=failure))
+        with pytest.raises(RuntimeError, match="write failed"):
+            handlers.add_to_index(["sample-0-0"], batch_pending=True)
+
+    assert all(not record.has_been_indexed for record in records.values())
+    assert handlers.add_to_index(["sample-0-0"], batch_pending=True)["is_successful"]
+    assert [r for r in records.values() if not r.has_been_indexed] == [bad_record]
+    with pytest.raises(ValueError, match="Invalid signature"):
+        handlers.add_to_index([bad_record.sample_id], batch_pending=True)
 
 
 def test_repair_and_repeated_additions(collection):

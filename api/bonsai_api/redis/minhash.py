@@ -41,6 +41,7 @@ def enqueue_job(
     task: str,
     job_timeout: str | int | None = DEFAULT_JOB_TIMEOUT,
     depends_on: Iterable[str] | None = None,
+    dependency_at_front: bool = True,
     retry: Retry | None = None,
     **kwargs: Any,
 ):
@@ -59,6 +60,8 @@ def enqueue_job(
         RQ job timeout; string (e.g., "30m") or seconds. Defaults to 30 minutes.
     depends_on : Iterable[str] | None
         Job IDs this job depends on. Creates a Dependency with allow_failure=False.
+    dependency_at_front : bool
+        Place the job at the front of the queue when its dependencies complete.
     retry : Retry | None
         RQ Retry policy; pass None to disable retries.
     log : logging.Logger | None
@@ -80,7 +83,9 @@ def enqueue_job(
 
     if depends_on:
         submit_kwargs["depends_on"] = Dependency(
-            jobs=list(depends_on), allow_failure=False, enqueue_at_front=True
+            jobs=list(depends_on),
+            allow_failure=False,
+            enqueue_at_front=dependency_at_front,
         )
     job = queue.enqueue(dispatch, task=task, **kwargs, **submit_kwargs)
     LOG.debug("Submitting job, %s to %s", task, getattr(job, "worker_name", None))
@@ -117,20 +122,26 @@ def schedule_remove_genome_signature(sample_id: str) -> SubmittedJob:
 def schedule_add_genome_signature_to_index(
     sample_ids: list[str],
     depends_on: list[str] | None = None,
+    *,
+    batch_pending: bool = False,
     **enqueue_kwargs: Any,
 ) -> SubmittedJob:
     """
     Schedule adding signatures to index.
 
     The job can depend on the completion of previous jobs by providing job IDs via `depends_on`.
+    Uploads can join a batch after other queued signatures have been stored.
     Retries are enabled by default (3x, 60s).
     """
     task = str(TaskName.ADD_INDEX)
+    if batch_pending:
+        enqueue_kwargs["batch_pending"] = True
     job = enqueue_job(
         queue=redis.minhash,
         dispatch=DISPATCH,
         task=task,
         depends_on=depends_on,
+        dependency_at_front=not batch_pending,
         retry=DEFAULT_RETRY,
         sample_ids=sample_ids,
         **enqueue_kwargs,

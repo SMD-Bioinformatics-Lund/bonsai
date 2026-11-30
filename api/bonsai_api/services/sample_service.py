@@ -330,6 +330,7 @@ async def add_sourmash_index_service(
     index_job = schedule_add_genome_signature_to_index(
         [sample_id],
         depends_on=[add_sig_job.id],
+        batch_pending=True,
     )
 
     # Add job id to sample

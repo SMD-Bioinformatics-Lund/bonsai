@@ -6,9 +6,11 @@ import logging
 import tempfile
 from collections import Counter
 from functools import wraps
+from itertools import chain
 from pathlib import Path
 from typing import Any, Iterable, cast
 
+from sourmash.exceptions import SourmashError
 from sourmash.signature import SourmashSignature
 
 from minhash_service.analysis.cluster import cluster_signatures, tree_to_newick
@@ -18,15 +20,15 @@ from minhash_service.analysis.models import (AniEstimateOptions, ClusterMethod,
                                              SimilarSampleResult)
 from minhash_service.analysis.similarity import get_similar_signatures
 from minhash_service.core.config import IntegrityReportLevel, cnf
-from minhash_service.core.exceptions import FileRemovalError
+from minhash_service.core.exceptions import FileRemovalError, SignatureNotFoundError
 from minhash_service.core.factories import (create_audit_trail_repo,
                                             create_report_repo,
                                             create_signature_repo)
 from minhash_service.core.models import Event, EventType
 from minhash_service.integrity.checker import check_signature_integrity
 from minhash_service.integrity.report_model import InitiatorType
-from minhash_service.signatures.index import (RemoveResult, create_index_store,
-                                              get_index_path)
+from minhash_service.signatures.index import (AddResult, RemoveResult,
+                                              create_index_store, get_index_path)
 from minhash_service.signatures.io import read_signatures, write_signatures
 from minhash_service.signatures.models import (SignatureRecord,
                                                SourmashSignatures)
@@ -231,32 +233,89 @@ def check_signature(sample_id: str) -> dict[str, str | bool]:
     }
 
 
-@_serialized_mutation
-def add_to_index(sample_ids: list[str]) -> dict[str, Any]:
-    """
-    Add signatures to sourmash index.
+def _read_index_signature(record: SignatureRecord) -> SourmashSignature:
+    signatures = read_signatures(record.signature_path, kmer_size=record.kmer_size)
+    if len(signatures) != 1 or signatures[0].md5sum() != record.signature_checksum:
+        raise ValueError(f"Invalid signature for sample {record.sample_id}")
+    return signatures[0]
 
-    :param sample_ids list[str]: The path to multiple signature files
 
-    :return: result message
-    :rtype: str
-    """
-    kmer_size = cnf.kmer_size
-    LOG.info("Adding %d signatures to index...", len(sample_ids))
-    repo = create_signature_repo()
-
-    indexable_sample_ids: list[str] = []
-    for sample_id in sample_ids:
+def _load_pending_index_batch(
+    repo: SignatureRepository,
+    sample_ids: list[str],
+    kmer_size: int,
+    *,
+    index_exists: bool,
+) -> list[tuple[str, SourmashSignature]]:
+    """Load requested signatures and other eligible work under the workflow lock."""
+    requested_ids = dict.fromkeys(sample_ids)
+    requested: list[SignatureRecord] = []
+    for sample_id in requested_ids:
         records = repo.get_by_sample_id_or_checksum(
             sample_id=sample_id, kmer_size=kmer_size
         )
-        if len(records) == 1 and not records[0].exclude_from_analysis and not records[0].marked_for_deletion:
-            indexable_sample_ids.append(sample_id)
+        if len(records) != 1:
+            raise SignatureNotFoundError(f"Expected one signature for sample {sample_id}")
+        record = records[0]
+        if record.exclude_from_analysis or record.marked_for_deletion:
+            continue
+        if not record.has_been_indexed or not index_exists:
+            requested.append(record)
+    if not requested:
+        return []
 
-    signatures = _load_signatures_from_sample_id(sample_ids, kmer_size=kmer_size)
+    pending = (
+        record
+        for record in repo.get_unindexed_signatures()
+        if record.kmer_size == kmer_size
+        and record.sample_id not in requested_ids
+        and not record.exclude_from_analysis
+        and not record.marked_for_deletion
+    )
+    batch = []
+    for record in chain(requested, pending):
+        try:
+            signature = _read_index_signature(record)
+        except (OSError, SignatureNotFoundError, SourmashError, ValueError):
+            if record.sample_id in requested_ids:
+                raise
+            LOG.warning("Could not load a pending signature. Leaving it for its own index job.")
+            continue
+        batch.append((record.sample_id, signature))
+    return batch
 
-    # add to index
+
+@_serialized_mutation
+def add_to_index(sample_ids: list[str], *, batch_pending: bool = False) -> dict[str, Any]:
+    """Add signatures to the search index, optionally joining pending uploads."""
+    kmer_size = cnf.kmer_size
+    repo = create_signature_repo()
     idx_path = get_index_path(cnf.signature_dir, cnf.index_format)
+    if batch_pending:
+        batch = _load_pending_index_batch(
+            repo, sample_ids, kmer_size, index_exists=idx_path.exists()
+        )
+        if not batch:
+            return AddResult(
+                is_successful=True, warnings=[], added_count=0, added_md5s=[]
+            ).model_dump(mode="json")
+        indexable_sample_ids = [sample_id for sample_id, _ in batch]
+        signatures = [signature for _, signature in batch]
+    else:
+        indexable_sample_ids = []
+        for sample_id in sample_ids:
+            records = repo.get_by_sample_id_or_checksum(
+                sample_id=sample_id, kmer_size=kmer_size
+            )
+            if (
+                len(records) == 1
+                and not records[0].exclude_from_analysis
+                and not records[0].marked_for_deletion
+            ):
+                indexable_sample_ids.append(sample_id)
+        signatures = _load_signatures_from_sample_id(sample_ids, kmer_size=kmer_size)
+
+    LOG.info("Adding %d signatures to index...", len(signatures))
     index = create_index_store(idx_path, index_format=cnf.index_format)
     result = index.add_signatures(signatures)
 
@@ -306,12 +365,7 @@ def rebuild_index(kmer_size: int | None = None) -> dict[str, Any]:
     eligible = [
         r for r in records if not r.exclude_from_analysis and not r.marked_for_deletion
     ]
-    signatures: SourmashSignatures = []
-    for record in eligible:
-        loaded = read_signatures(record.signature_path, kmer_size=kmer_size)
-        if len(loaded) != 1 or loaded[0].md5sum() != record.signature_checksum:
-            raise ValueError(f"Invalid signature for sample {record.sample_id}")
-        signatures.extend(loaded)
+    signatures = [_read_index_signature(record) for record in eligible]
     index = create_index_store(
         get_index_path(cnf.signature_dir, cnf.index_format), cnf.index_format
     )
