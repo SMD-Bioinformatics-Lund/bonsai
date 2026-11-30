@@ -66,6 +66,10 @@ Every alert run writes its summary to stderr, including clean runs. Findings
 and incomplete checks follow the summary. Alert output lists the first 20
 affected sample IDs per check by default, along with the total affected. Use
 ``--max-samples N`` to change the limit or ``--max-samples 0`` for counts only.
+Samples with the same combination of findings appear under a shared heading,
+with one ID per line for copying. Use ``--sample-id-format external`` for Lab IDs
+or ``--sample-id-format lims`` for LIMS IDs. The default is ``uuid``, which is
+also used for samples missing the requested ID.
 An optional ``--output PATH`` writes the full TSV alongside the alert.
 
 Alignment paths use the same rules as IGV under ``annotations_dir``, including

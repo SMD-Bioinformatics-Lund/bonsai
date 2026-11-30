@@ -347,7 +347,7 @@ def test_alert_survives_tsv_output_failure(monkeypatch, tmp_path, output):
 
     assert result.exit_code == 2
     assert result.stdout == ""
-    assert "one  SKA index file is missing" in result.stderr
+    assert "  SKA index file is missing\none\n" in result.stderr
     assert "MinHash worker timed out" in result.stderr
     assert "Could not write report" in result.stderr
 
@@ -395,16 +395,67 @@ def test_alert_limits_distinct_sample_ids_per_check(
     assert "SKA findings for 52 sample(s)" in details
     for prefix in ("minhash", "ska"):
         ids = [
-            line.split()[0]
+            line
             for line in details.splitlines()
-            if line.startswith(f"  {prefix}-")
+            if line.startswith(f"{prefix}-")
         ]
-        assert ids == [f"{prefix}-{number:02}" for number in range(listed)]
+        assert sorted(ids) == [f"{prefix}-{number:02}" for number in range(listed)]
     if listed:
         assert f"(showing first {listed})" in result.stderr
-        assert "minhash-00  File is missing, Index entry is missing" in result.stderr
+        assert "  File is missing + Index entry is missing\nminhash-00\n" in details
+    else:
+        assert "File is missing" not in details
     with output.open(newline="") as handle:
         assert len(list(csv.DictReader(handle, delimiter="\t"))) == len(findings)
+
+
+@pytest.mark.parametrize(
+    ("id_format", "group_ids"),
+    [
+        ("uuid", "one\ntwo\n"),
+        ("external", "lab-shared\nlab-shared\n"),
+        ("lims", "lims-one\nlims-two\n"),
+    ],
+)
+def test_alert_groups_exact_findings_and_displays_selected_ids(
+    monkeypatch, id_format, group_ids
+):
+    findings = [
+        doctor.Finding(
+            sample_id=sid,
+            external_sample_id="lab-shared",
+            lims_id=f"lims-{sid}",
+            file_type=file_type,
+            message=message,
+        )
+        for sid in ("two", "one")
+        for file_type, message in (
+            ("minhash-index", "Index entry is missing"),
+            ("minhash", "Signature file is missing"),
+            ("minhash", "Signature file is missing"),
+        )
+    ]
+    findings.append(
+        doctor.Finding(
+            sample_id="three", file_type="minhash", message="Signature file is missing"
+        )
+    )
+    report = doctor.DoctorReport(checked_samples=3, findings=findings)
+    monkeypatch.setattr(doctor_cli, "run_check", AsyncMock(return_value=report))
+
+    result = CliRunner(mix_stderr=False).invoke(
+        cli, ["doctor", "--format", "alert", "--sample-id-format", id_format]
+    )
+
+    _, _, details = result.stderr.partition("\n\n")
+    assert result.exit_code == 1
+    assert details == (
+        "MinHash findings for 3 sample(s)\n"
+        "  Index entry is missing + Signature file is missing\n"
+        f"{group_ids}\n"
+        "  Signature file is missing\n"
+        "three\n\n"
+    )
 
 
 def test_database_failure_is_reported(monkeypatch, tmp_path):
