@@ -75,9 +75,11 @@ async def test_all_assays_and_samples_are_checked(database, include_alignments):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("ska_timeout", [60, 300])
+@pytest.mark.parametrize(
+    "ska_timeout,minhash_timeout", [(60, 60), (300, 60), (60, 180)]
+)
 async def test_report_uses_parameters_from_minhash_worker(
-    database, monkeypatch, ska_timeout
+    database, monkeypatch, ska_timeout, minhash_timeout
 ):
     await database.insert_one(sample("one") | {"ska_index": "one.skf"})
     worker = AsyncMock(
@@ -92,13 +94,15 @@ async def test_report_uses_parameters_from_minhash_worker(
     )
     monkeypatch.setattr(doctor, "check_worker", worker)
 
-    report = await doctor.run_check(ska_timeout=ska_timeout)
+    report = await doctor.run_check(
+        ska_timeout=ska_timeout, minhash_timeout=minhash_timeout
+    )
 
     assert report.minhash_parameters == doctor.MinHashParameters(
         kmer_size=51, index_format="SBT"
     )
     timeouts = {call.args[0]: call.kwargs["timeout"] for call in worker.await_args_list}
-    assert timeouts == {"ska": ska_timeout, "minhash": 60}
+    assert timeouts == {"ska": ska_timeout, "minhash": minhash_timeout}
 
 
 def test_alignment_uses_current_resources_and_checks_index(tmp_path, monkeypatch):
@@ -244,9 +248,9 @@ def test_report_and_exit_status(monkeypatch, tmp_path, errors, findings, expecte
         ],
     )
 
-    async def fake_check(progress, *, include_alignments, ska_timeout):
+    async def fake_check(progress, *, include_alignments, ska_timeout, minhash_timeout):
         assert not include_alignments
-        assert ska_timeout == 60
+        assert ska_timeout == minhash_timeout == 60
         progress("Scanning samples and checking alignment files...")
         return report
 
@@ -302,11 +306,20 @@ def test_alert_always_prints_summary_to_stderr(monkeypatch, errors, exit_code):
 
     result = CliRunner(mix_stderr=False).invoke(
         cli,
-        ["doctor", "--format", "alert", "--include-alignments", "--ska-timeout", "300"],
+        [
+            "doctor",
+            "--format",
+            "alert",
+            "--include-alignments",
+            "--ska-timeout",
+            "300",
+            "--minhash-timeout",
+            "180",
+        ],
     )
 
     check.assert_awaited_once_with(
-        progress=None, include_alignments=True, ska_timeout=300
+        progress=None, include_alignments=True, ska_timeout=300, minhash_timeout=180
     )
     assert result.exit_code == exit_code
     assert result.stdout == ""
@@ -393,7 +406,7 @@ def test_alert_limits_distinct_sample_ids_per_check(
     result = CliRunner(mix_stderr=False).invoke(cli, args)
 
     check.assert_awaited_once_with(
-        progress=None, include_alignments=False, ska_timeout=60
+        progress=None, include_alignments=False, ska_timeout=60, minhash_timeout=60
     )
     assert result.exit_code == 1
     assert result.stdout == ""

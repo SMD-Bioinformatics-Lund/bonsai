@@ -186,6 +186,7 @@ async def run_check(
     *,
     include_alignments: bool = False,
     ska_timeout: int = DEFAULT_WORKER_TIMEOUT,
+    minhash_timeout: int = DEFAULT_WORKER_TIMEOUT,
 ) -> DoctorReport:
     """Check every sample without pagination or full-model hydration."""
     report = DoctorReport()
@@ -263,12 +264,13 @@ async def run_check(
                 notify(f"Scanned {report.checked_samples} samples...")
                 last_update = now
     notify(f"Sample scan complete: {report.checked_samples} samples.")
+    worker_timeouts = {"ska": ska_timeout, "minhash": minhash_timeout}
     results = await asyncio.gather(
         *(
             check_worker(
                 name,
                 samples,
-                timeout=ska_timeout if name == "ska" else DEFAULT_WORKER_TIMEOUT,
+                timeout=worker_timeouts[name],
                 progress=progress,
             )
             for name, samples in batches.items()

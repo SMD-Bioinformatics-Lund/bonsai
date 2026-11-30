@@ -3,7 +3,7 @@
 ### Added
 
 - Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
-- Add a configurable SKA check timeout to Doctor via `--ska-timeout SECONDS`. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
 - Add Doctor alert output for cron with a configurable list of affected samples per check. Doctor checks SKA and MinHash by default and offers alignment checks via `--include-alignments`. [#667](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/667)
 - Add a green selection icon to basket notice groups to keep only their samples in the basket and recheck compatibility. [#666](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/666)
