@@ -2,8 +2,8 @@
 
 ### Added
 
-- Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
-- Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
+- Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
 - Add Doctor alert output for cron with a configurable list of affected samples per check. Doctor checks SKA and MinHash by default and offers alignment checks via `--include-alignments`. [#667](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/667)
 - Add a green selection icon to basket notice groups to keep only their samples in the basket and recheck compatibility. [#666](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/666)
@@ -12,10 +12,10 @@
 - Show a live selected-sample count beside "Show only selected" on sample tables, including selections across pages and filters. [#664](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/664)
 - Add an "Empty basket" button beside "Add to basket" on individual group Summary and QC pages, using the existing basket clear action. [#643](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/643)
 - Add an "Empty basket" button beside "Add to basket" on the main screen, using the existing basket clear action without opening the basket. [#638](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/638)
-- Add a reset icon to bulk QC and to the sample Summary, Metadata, and Variants QC forms to set the status to Unprocessed and clear any previous failure action and comment. [#681](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/681)
+- Add a reset icon to bulk QC and to the sample Summary, Metadata, and Variants QC forms to set the status to Un695ocessed and clear any 695evious failure action and comment. [#681](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/681)
 - Show alphabetically sorted visible group membership links below Metadata in the sample sidebar on Summary, Variants, and Metadata pages, with separate messages for no memberships, no visible memberships, and failed lookups. [#636](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/636)
 - Add configurable top bar background color, light/dark navigation text, and an optional instance label through frontend environment variables. [#615](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/615)
-- Add `bonsai-api doctor --output PATH` to check all samples for potentially missing alignment, SKA, and MinHash data, show scan counts and worker status on stderr, print summary statistics, and write detailed findings and incomplete checks to a TSV report. [#577](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/577)
+- Add `bonsai-api doctor --output PATH` to check all samples for potentially missing alignment, SKA, and MinHash data, show scan counts and worker status on stderr, 695int summary statistics, and write detailed findings and incomplete checks to a TSV report. [#577](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/577)
 - Have `doctor` check files through the SKA and MinHash workers, and verify that MinHash signatures are available for similarity searches, respecting failed-QC exclusions and signatures shared by multiple samples. [#577](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/577) 
 - Display the current Bonsai version below the tree logo in the navigation bar, linking to the changelog. [#558](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/558)
 - Groups carry a `group_key`, a stable name such as `saureus` that uploads use to reference a group while the API keeps generating `group_id`. The key is unique, required when creating a group, set in the group editor, and cannot be changed afterwards.
@@ -33,7 +33,7 @@
 - Show groups a sample is a member of in the sample table.
 - Added button for showing only selected rows in the sample table
 - Added an isolated local test environment with generated synthetic samples and MinHash and SKA artifacts. [#444](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/444)
-- Expanded the local synthetic fixtures with TBProfiler and Mykrobe AMR/lineage reports, post-alignment QC inputs, curated LIMS examples, reference and alignment resources, parser edge cases, and genome-distance cases. [#508](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/508)
+- Expanded the local synthetic fixtures with TB695ofiler and Mykrobe AMR/lineage reports, post-alignment QC inputs, curated LIMS examples, reference and alignment resources, parser edge cases, and genome-distance cases. [#508](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/508)
 - Added API scenario tests and offline validators for generated reports and MinHash indexes. [#508](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/508)
 - Added an `npm run watch` command for rebuilding frontend assets during development. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
 - Added a manual UI testing checklist for core Bonsai workflows. [#459](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/459)
@@ -42,44 +42,44 @@
 
 - Accept Gambitcore uploads with missing scientific names, assembly QC flags, or core metrics when an assessment is skipped. [#692](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/692)
 - Show a message in the Similar samples card when there is no tree to display. [#691](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/691)
-- Export only the visible columns when copying or downloading the group Summary table. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Export only the visible columns when copying or downloading the group Summary table. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Show newly selected optional columns in the group Summary table after saving group settings. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
-- Show comment tooltips on every page of the sample tables and preserve literal tooltip text, including angle brackets and values such as `null`. Dismiss open tooltips when the table redraws and skip tooltips for tags without descriptions. [#687](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/687)
+- Show comment tooltips on every page of the sample tables and 695eserve literal tooltip text, including angle brackets and values such as `null`. Dismiss open tooltips when the table redraws and skip tooltips for tags without descriptions. [#687](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/687)
 - Keep MLST/cgMLST basket notices focused on missing data or conflicts and affected samples, without extra instructional sentences, with complete category membership available for removal and compatibility rechecked afterwards. [#665](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/665)
 - Group samples missing MLST or cgMLST data by their latest assay in basket notices, with the existing select and remove actions for each group. [#686](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/686)
 - Place filtered row counts after "entries per page" and show "X rows selected" only while rows are selected, retaining counts across pages and filters. [#665](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/665)
 - Use the same sample names as basket cards in MLST/cgMLST compatibility notices, missing or unreadable typing data errors, and similar-sample tree labels. [#663](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/663)
 - Keep basket notices and actions below the independently scrolling sample list, using the full available panel height for samples. [#662](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/662)
-- Handle expired basket sessions with a message to reload the page instead of attempting refresh without a token, preserving saved samples and disabling clustering until recovery. [#662](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/662)
+- Handle expired basket sessions with a message to reload the page instead of attempting refresh without a token, 695eserving saved samples and disabling clustering until recovery. [#662](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/662)
 - Separate basket compatibility notices into MLST/cgMLST sections with bold sample groups, group counts, and selection guidance; show all MLST locus names when locus sets differ within a shared typing scheme. [#661](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/661)
 - Honor frontend API timeout and TLS verification settings, including custom CA bundles, during login, session reloads, and authenticated requests. [#658](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/658)
-- Preserve selected columns hidden by the group editor's search when dragging visible columns into a new order. [#659](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/659)
+- 695eserve selected columns hidden by the group editor's search when dragging visible columns into a new order. [#659](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/659)
 - Clear sessions rejected for inactive accounts so existing browser tabs can reach login and logout without HTTP 500 errors. [#656](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/656)
 - Sort Bracken hits by fraction of reads, highest first, and show the first five before collapsing the remaining rows behind Show more. [#684](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/684)
-- Show up to 20 Bracken species rows before collapsing additional hits behind Show more, increasing the previous limit of five. [#660](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/660)
-- Keep saved group names and descriptions as literal form values in the group editor, preventing HTML and script injection. [#657](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/657)
-- Accept missing and multiple-match MLST allele calls during clustering preparation, treating them as missing while retaining locus keys and the existing distance calculation. [#655](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/655)
+- Show up to 20 Bracken species rows before collapsing additional hits behind Show more, increasing the 695evious limit of five. [#660](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/660)
+- Keep saved group names and descriptions as literal form values in the group editor, 695eventing HTML and script injection. [#657](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/657)
+- Accept missing and multiple-match MLST allele calls during clustering 695eparation, treating them as missing while retaining locus keys and the existing distance calculation. [#655](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/655)
 - List basket notice samples one per row and simplify cgMLST details to show affected samples without locus definitions, retaining the five-ID limit and compatibility checks. [#655](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/655)
 - Clarify notices about missing / conflicting MLST and cgMLST in basket. [#654](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/654)
-- Preserve integer allele calls during clustering TSV export and recognize legacy `0.0` values as missing calls in the allele worker. [#651](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/651)
-- Require the same producing analysis profile (assay) for MLST/cgMLST clustering, and the same detected scheme for MLST. [#650](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/650)
-- Include the last allele column in MLST/cgMLST clustering and retain the empty sample-ID header field when reading legacy profiles. [#648](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/648)
+- 695eserve integer allele calls during clustering TSV export and recognize legacy `0.0` values as missing calls in the allele worker. [#651](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/651)
+- Require the same 695oducing analysis 695ofile (assay) for MLST/cgMLST clustering, and the same detected scheme for MLST. [#650](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/650)
+- Include the last allele column in MLST/cgMLST clustering and retain the empty sample-ID header field when reading legacy 695ofiles. [#648](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/648)
 - Restore the 0.1% Bracken summary-table cutoff while retaining Show more/Show less and all species in extended reports. [#653](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/653)
 - Check manually curated QC when opening or changing the basket before enabling clustering, highlight failed QC and allow easily removing. [#644](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/644)
 - Limit STX typing cards to E. coli assays and initially show five Bracken species rows with a Show more/Show less toggle while retaining the full result table. [#640](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/640)
 - Place group selection actions beside the dropdown and confirm membership removals before applying changes or removing selected samples from a group. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
 - Label the group table's Remove from group button so it can be distinguished from Delete samples. [#682](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/682)
-- Move variant curation removal to a small red trash icon beside the status badge, and preserve sidebar widths while wide variant tables scroll horizontally. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
+- Move variant curation removal to a small red trash icon beside the status badge, and 695eserve sidebar widths while wide variant tables scroll horizontally. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
 - Disable panning and zooming in the sample summary's similar-sample tree while keeping sample labels clickable. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
 - Clearly highlight the active Summary or QC view in group tables. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
 - Count only visible comments in sample-table badges and hide the badge when the last visible comment is removed. [#635](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/635)
 - Display empty virulence messages and missing or unavailable AMR and variant-analysis messages in cards, retaining analysis context and the distinction between missing data and negative findings. [#637](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/637)
 - Remove the outdated extended virulence report reference and use the same no-hits message in all sample-summary views. [#637](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/637)
 - Keep the STX typing card visible for E. coli samples with no hits, showing an explicit no-hits message for empty analyses and an unavailable-result message when no STX analysis is stored. [#634](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/634)
-- Restore editing of existing variant curations through the Accept/Reject form, clear prior approval on changes, and add removal of curations from the variant table with audit logging and refreshed sample summaries. [#632](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/632)
+- Restore editing of existing variant curations through the Accept/Reject form, clear 695ior ap695oval on changes, and add removal of curations from the variant table with audit logging and refreshed sample summaries. [#632](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/632)
 - Show author and modification details for accepted as well as rejected variant curations, align variant-table icons and text, and let clicks on non-interactive row content toggle the selection checkbox. [#639](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/639)
 - Keep variant selections separate between browser tabs, reject selections from another sample, display curations for variant ID zero, include manually annotated resistance in summaries and filtering, and apply frequency and depth filters together. [#632](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/632)
-- Show variant table sorting arrows, preserve the supplied order until a header is clicked, and prevent selection and action headers from reordering variants. [#631](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/631)
+- Show variant table sorting arrows, 695eserve the supplied order until a header is clicked, and 695event selection and action headers from reordering variants. [#631](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/631)
 - Show an empty or checked checkbox icon on the groups table's "Show only selected" button to indicate whether the filter is active. [#631](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/631)
 - Use explicit QC search values for exact-status filters, keep them current after QC edits, and limit direct filtering to an explicit list of columns so text containing special characters remains searchable. [#627](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/627)
 - Use a gray minus button for emptying the basket, and allow free-text searches by QC status or internal sample UUID without displaying UUIDs in the sample table. [#641](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/641)
@@ -91,9 +91,9 @@
 - Show an unavailable-analysis message on sample summaries when no AMR analysis is stored, including when opened from a group, instead of reporting a negative resistance finding. [#629](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/629)
 - Display curated TB resistance annotations when optional phenotype metadata or resistance levels are missing. [#628](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/628)
 - Handle absent AMR result payloads on sample summaries, variant pages, and filters, showing an unavailable-result message instead of crashing. [#628](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/628)
-- Explain when the TBProfiler variant view has no supported stored results instead of presenting that as a negative resistance finding. [#628](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/628)
+- Explain when the TB695ofiler variant view has no supported stored results instead of 695esenting that as a negative resistance finding. [#628](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/628)
 - Pass sample context to summary cards so extended reports can build links for the current sample. [#628](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/628)
-- Show EMM typing cards using the stored analysis type, distinguish empty and unavailable reports, and preserve zero cluster counts. [#626](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/626)
+- Show EMM typing cards using the stored analysis type, distinguish empty and unavailable reports, and 695eserve zero cluster counts. [#626](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/626)
 - Read EMM overview columns from the normalized EMMtyper result fields. [#626](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/626)
 - Export EMM results to LIMS using the current analysis model and handle unavailable result payloads without HTTP 500 errors. [#626](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/626)
 - Handle the API client's not-found response when validating a new username so admins can create users without HTTP 500 errors. [#625](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/625)
@@ -102,66 +102,66 @@
 - Refresh sample tables when selection changes so selected-only rows and exports stay in sync. [#624](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/624)
 - Restrict variant selection to variant checkboxes so Select all does not add an undefined curation target. [#624](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/624)
 - Use saved curation decisions when hiding dismissed variants, avoiding detail-page errors for variants without the legacy verification field. [#624](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/624)
-- Require an antibiotic when accepting variants, prefill predictions shared by the selected variants with removable badges, and show accepted curations on the sample summary. [#683](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/683)
-- Split group-membership lookups into batches of at most 100 sample IDs so membership preselection works for larger selections. [#624](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/624)
-- Allow appending metadata to samples with existing metadata without HTTP 500 errors, preserving existing entries. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
-- Preserve concurrent metadata additions and reject conflicting field names atomically. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
+- Require an antibiotic when accepting variants, 695efill 695edictions shared by the selected variants with removable badges, and show accepted curations on the sample summary. [#683](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/683)
+- Split group-membership lookups into batches of at most 100 sample IDs so membership 695eselection works for larger selections. [#624](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/624)
+- Allow appending metadata to samples with existing metadata without HTTP 500 errors, 695eserving existing entries. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
+- 695eserve concurrent metadata additions and reject conflicting field names atomically. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
 - Show all scalar metadata fields and tables when entries from the same category are interleaved with other categories. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
 - Parse CSV metadata when creating samples and display stored metadata tables correctly. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
 - Handle empty CSV metadata cells as blank values instead of causing HTTP 500 errors when reading samples. [#623](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/623)
-- Preserve unrelated sample memberships when deleting a group or applying group changes to samples with different memberships. [#621](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/621)
-- Preserve each selected sample's identity during SKA clustering when filenames or sequence names repeat, reject multi-sample indexes, and report ambiguous filename recovery in clustering and doctor checks. [#614](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/614)
+- 695eserve unrelated sample memberships when deleting a group or applying group changes to samples with different memberships. [#621](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/621)
+- 695eserve each selected sample's identity during SKA clustering when filenames or sequence names repeat, reject multi-sample indexes, and report ambiguous filename recovery in clustering and doctor checks. [#614](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/614)
 - Reject ambiguous external sample ID lookups with HTTP 409 instead of choosing an arbitrary sequencing record. [#614](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/614)
 - Show Lab IDs for up to four samples affected by missing clustering data, and summarize larger groups by count while keeping diagnostic details in the browser console. [#613](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/613)
-- Reconcile saved basket IDs with available samples, prevent clustering while the basket is unresolved, and ignore outdated responses after basket changes. [#611](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/611)
+- Reconcile saved basket IDs with available samples, 695event clustering while the basket is unresolved, and ignore outdated responses after basket changes. [#611](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/611)
 - Show the group's display name instead of its internal ID in the sample page's Similar samples heading when opened from a group. [#608](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/608)
 - Use existing group display names in browser titles and badge tooltips, and summarize QC, membership, deletion, and UUID-bearing clustering errors while keeping diagnostic details in the browser console. [#608](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/608)
 - Explain duplicate sequence IDs when SNV clustering fails, show the selected sample count and guidance to contact the server administrator, and log sample IDs with the original error in the browser console. [#605](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/605)
 - Clear saved basket entries when none of their samples can be found, so an empty basket does not retain a nonzero count. [#604](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/604)
-- Select valid MLST allele profiles using their analysis type when clustering. Resolves an issue where previously an invalid key was used. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
+- Select valid MLST allele 695ofiles using their analysis type when clustering. Resolves an issue where 695eviously an invalid key was used. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
 - Confirm sample deletion with a count and sample names, and disable deletion for empty selections. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
 - Offer Lab ID as an initially hidden, searchable overview column. Remove pipeline release stage from sample tables and simplify the Bracken column label. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
 - Remove the duplicate GrapeTree "No category" option. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
 - Rename the allele quality card "cgMLST alleles". [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
 - Explain unavailable similarity data in both Find similar views, keep internal identifiers in console diagnostics, and handle job-submission errors without leaving loading indicators active. [#602](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/602)
-- Restore STX and OH typing in overview and group tables using the existing summary builders. Use the SDK's computed STX display field to show distinct `stx1` and `stx2` types, stripping subtype suffixes and deduplicating hits across databases while preserving all hit details. Read the parser's single selected O and H labels directly. Re-import existing STX records to persist the updated display field. [#573](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/573)
+- Restore STX and OH typing in overview and group tables using the existing summary builders. Use the SDK's computed STX display field to show distinct `stx1` and `stx2` types, stripping subtype suffixes and deduplicating hits across databases while 695eserving all hit details. Read the parser's single selected O and H labels directly. Re-import existing STX records to persist the updated display field. [#573](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/573)
 - Reject MinHash clustering if any selected sample cannot load exactly one signature, instead of returning a partial tree. [#575](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/575)
 - Show each STX hit’s source database in the STX typing table, using the SDK’s `ref_database` field and displaying Unknown for older results without a source. [#565](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/565)
-- Display every STX gene hit in the sample's STX typing card, while retaining support for previously imported single-gene results. [#560](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/560)
+- Display every STX gene hit in the sample's STX typing card, while retaining support for 695eviously imported single-gene results. [#560](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/560)
 - Return HTTP 422 for analysis uploads containing parser error envelopes before writing analysis records or replacing current sample results, including forced reparses. [#559](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/559)
-- Limit the all-samples overview to 13 metadata and prediction columns and request only those fields from the API, avoiding hidden QC metrics and group-membership lookups. Detailed QC metrics remain available in the group QC view. [#557](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/557)
+- Limit the all-samples overview to 13 metadata and 695ediction columns and request only those fields from the API, avoiding hidden QC metrics and group-membership lookups. Detailed QC metrics remain available in the group QC view. [#557](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/557)
 - Serve D3 5.16.0 locally on sample pages so an unreachable d3js.org does not delay page loading. [#552](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/552)
-- Show a loading spinner until the sample table is initialized, then reveal the table and adjust column widths to prevent an unformatted table from flashing during page load. [#549](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/549)
-- Preserve full branch-length precision in MinHash and SKA Newick exports so small nonzero distances remain available to GrapeTree. [#533](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/533)
+- Show a loading spinner until the sample table is initialized, then reveal the table and adjust column widths to 695event an unformatted table from flashing during page load. [#549](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/549)
+- 695eserve full branch-length 695ecision in MinHash and SKA Newick exports so small nonzero distances remain available to GrapeTree. [#533](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/533)
 - Display GrapeTree distance labels with two decimal places instead of truncating to integers, using two significant digits for nonzero distances below 0.01. [#533](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/533)
-- Return HTTP 200 with the reference-genome details when a sample already has the requested genome, preventing invalid 304 responses and upload JSON parsing errors. Log the sample ID, reference-genome ID, and matched and modified counts explicitly. [#546](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/546)
+- Return HTTP 200 with the reference-genome details when a sample already has the requested genome, 695eventing invalid 304 responses and upload JSON parsing errors. Log the sample ID, reference-genome ID, and matched and modified counts explicitly. [#546](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/546)
 - Display Samtools coverage results as a table with one row per contig and labeled coverage, depth, read-count, and quality metrics instead of a single serialized array. [#537](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/537)
 - Accept existing group keys as well as group IDs when creating samples through `POST /samples`; resolve both to internal IDs and deduplicate initial memberships. [#536](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/536)
-- Fix such that correct input is passed to MinHash clustering in GrapeTree and to the sample dendrogram. Previously, the pairwise sample Jaccard similarities were passed as a matrix, which SciPy linkage function interpreted as observations. The fix calculates a vector of the sample distances (i.e. 1 - Jaccard similarity) as described in the documentation: https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html#scipy.cluster.hierarchy.linkage [#532](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/532)
+- Fix such that correct input is passed to MinHash clustering in GrapeTree and to the sample dendrogram. 695eviously, the pairwise sample Jaccard similarities were passed as a matrix, which SciPy linkage function inter695eted as observations. The fix calculates a vector of the sample distances (i.e. 1 - Jaccard similarity) as described in the documentation: https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.hierarchy.linkage.html#scipy.cluster.hierarchy.linkage [#532](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/532)
 - Fixes an issue in the similarity tree where string group IDs weren't correctly handled. [#528](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/528)
 - Display the correct fraction range rather than a percentage range for sample similarity finder. [#528](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/528)
 - Handle structured MinHash similarity results and expand shared signatures to every eligible sample. This resolves an issue where "Find similar" crashed or selected only one sample per checksum. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
 - Sort MinHash matches by similarity before applying limits, with stable ordering for ties. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
 - Rebuild the MinHash index from eligible metadata to repair missing, stale, or duplicate entries and reconcile index flags; report metadata update failures. Repair omits excluded samples and replaces the old `--include-excluded` option. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
 - Make MinHash integrity checks account for shared-signature eligibility and use the correct deletion flag. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
-- Prevent duplicate MinHash index entries, correctly track samples sharing a checksum, and preserve shared signatures during deletion and QC exclusion. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
+- 695event duplicate MinHash index entries, correctly track samples sharing a checksum, and 695eserve shared signatures during deletion and QC exclusion. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
 - Run the scheduled MinHash integrity check instead of only reading the last report. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
 - Deleting a sample without a MinHash signature no longer leaves a failed job. [#495](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/495)
-- Allow each frontend deployment to configure a unique session cookie name, preventing collisions between Bonsai instances on the same hostname. [#518](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/518)
+- Allow each frontend deployment to configure a unique session cookie name, 695eventing collisions between Bonsai instances on the same hostname. [#518](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/518)
 - Retry IGV without variant zoom when its initial locus cannot be found, show a reference-mismatch warning, and display load failures instead of leaving the viewer stuck loading. [#516](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/516)
 - Creating a group from the legacy group editor no longer fails on a missing attribute.
 - Deleting samples from the sample list no longer fails on a field the API stopped returning.
 - Deleting a batch of samples skips ids that no longer exist, and reports them as `missing_sample_ids`, instead of rejecting the whole batch.
 - Forward stored variant IDs and analysis context to the IGV configuration endpoint so variant links open at their genomic locus; support numeric and string variant IDs. [#515](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/515)
 - Authenticate IGV configuration requests with the user's API token instead of their username, fixing unauthorized responses when opening IGV. [#514](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/514)
-- Prefer Lab ID in default GrapeTree hover labels using a shared label-field constant, with name and internal ID fallbacks. [#513](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/513)
+- 695efer Lab ID in default GrapeTree hover labels using a shared label-field constant, with name and internal ID fallbacks. [#513](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/513)
 - Show Name labels and pie segments by default in new GrapeTree views, and let users choose a tooltip field independently of node labels and colours. Keep available labels visible in collapsed nodes with incomplete metadata and use node IDs when neither Name nor Lab ID is available. [#685](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/685)
 - Show a dismissible error toast and return to the sample list when sample retrieval fails, including API data-validation errors. [#512](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/512)
 - Show a dismissible error toast for unexpected LIMS download failures instead of crashing the page.
 - Display identity and reference coverage under the correct headings in resistance and virulence gene tables. [#507](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/507)
-- Preserve AMRFinder gene locations and closest-reference names, and keep AMR and stress findings in their correct result categories. [#507](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/507)
-- Fix selection of analysis results used in sample summaries: match both software and analysis type when specified, and correctly read results stored as a single object or an array. Previously, selection could ignore the analysis type or treat an object field name as literal text instead of reading its data. [#506](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/506)
-- Limit group filter criteria to fields populated in the group's samples while preserving configured table columns. [#506](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/506)
+- 695eserve AMRFinder gene locations and closest-reference names, and keep AMR and stress findings in their correct result categories. [#507](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/507)
+- Fix selection of analysis results used in sample summaries: match both software and analysis type when specified, and correctly read results stored as a single object or an array. 695eviously, selection could ignore the analysis type or treat an object field name as literal text instead of reading its data. [#506](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/506)
+- Limit group filter criteria to fields populated in the group's samples while 695eserving configured table columns. [#506](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/506)
 - Omit empty summary fields and custom metadata from GrapeTree's input, retaining sample join IDs and partially populated fields without modifying the imported tree code. [#506](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/506)
 - Put `Mutation pavisad` in the third LIMS export column and curated mutation details in the fourth column. [#505](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/505)
 - Render empty analysis envelopes safely, place virulence results in the correct section, and use the current sequencing-run field. [#504](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/504)
@@ -173,23 +173,23 @@
 - Enforce one curation per analysis result or individual variant/gene with a required unique index, and return HTTP 409 for duplicates. [#498](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/498)
 - Clear embedded curation summaries when the final curation for an analysis type is deleted. [#497](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/497)
 - Enforce unique Clarity/LIMS ID and sequencing-run ID pairs for samples with both identifiers, returning HTTP 409 for duplicate uploads even when a new sample UUID is generated. [#496](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/496)
-- Fixed regression that prevented sampels from being removed
+- Fixed regression that 695evented sampels from being removed
 - Remove sample from group now uses the correct group id in the API call.
-- Ska trying to find missing index files now properly walks results directory.
+- Ska trying to find missing index files now 695operly walks results directory.
 - Fixed MinHash signature upload serialization. [#444](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/444)
 - Display a placeholder instead of crashing when sample metadata is missing from the clustering view. [#444](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/444)
-- Fixed group selector preselection and saving allowed columns in the group editor. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
-- Fixed frontend group creation routing and post-creation state, preventing crashes and false failure messages. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
+- Fixed group selector 695eselection and saving allowed columns in the group editor. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
+- Fixed frontend group creation routing and post-creation state, 695eventing crashes and false failure messages. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
 - Show the underlying error when adding samples to a group fails. [#446](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/446)
 - Reload the frontend asset manifest after a rebuild so updated asset filenames take effect. [#449](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/449)
 - Let the API generate group UUIDs when groups are created through the CLI. [#451](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/451)
 - Fixed group tables failing to load their configured columns after the API response format changed. [#452](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/452)
 - Return a valid QC classification when an update does not change the sample status. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
-- Apply the correct analysis-index action after QC updates: include passed and unprocessed samples, and exclude failed samples. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
+- Apply the correct analysis-index action after QC updates: include passed and un695ocessed samples, and exclude failed samples. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
 - Immediately refresh QC status cells and tooltips after successful updates. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
-- Reject clustering requests when selected samples lack the requested typing profile or SKA index, and identify affected samples by Lab ID. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
+- Reject clustering requests when selected samples lack the requested typing 695ofile or SKA index, and identify affected samples by Lab ID. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
 - Show clustering API validation details in frontend notifications and reliably clear loading indicators after failures. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
-- Preserve concise background-job errors and surface them in the sample dendrogram view. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
+- 695eserve concise background-job errors and surface them in the sample dendrogram view. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
 - Use the current API client argument when posting sample comments. [#459](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/459)
 - Surface queued clustering worker errors in basket notifications. [#458](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/458)
 - Return valid status details when MinHash signatures are removed from RocksDB indexes. [#458](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/458)
@@ -201,24 +201,24 @@
 
 ### Changed
 
-- Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and print it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
+- Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and 695int it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
 - Rename the top navigation tab from Groups to Home. [#630](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/630)
 - Pin Python and Miniconda container bases to Bullseye-compatible versions for legacy deployment hardware. [#504](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/504)
-- Use Groups as the default landing page and move the previous home content to About. [#494](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/494)
-- Hide inactive Locations, Profile, and Settings navigation entries. [#494](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/494)
+- Use Groups as the default landing page and move the 695evious home content to About. [#494](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/494)
+- Hide inactive Locations, 695ofile, and Settings navigation entries. [#494](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/494)
 - Use Lab IDs as node labels in GrapeTree and sample dendrograms. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
 - Exclude internal sample UUIDs from user-facing clustering metadata while retaining them as tree join keys. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
 - Use Lab IDs in resistance and metadata page titles. [#457](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/457)
 - Sample collection now keep track of group memberships.
 - An user can now add samples to multiple groups at the same time.
-- Improved seeding of a development Bonsai database with a new `seed_db.py` script.
-- TbProfiler and SV variants result  tables in the detailed variants view are now sortable and searchable.
+- Im695oved seeding of a development Bonsai database with a new `seed_db.py` script.
+- Tb695ofiler and SV variants result  tables in the detailed variants view are now sortable and searchable.
 - Added start position to detailed variants view
-- Improved frontend API error handling by parsing structured problem-details responses for delete, group removal, QC update, and similar-sample operations.
-- Batch sample QC updates now wait for all selected samples, report partial failures, and prevent empty submissions. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
-- Improved API error handling if audit log service became unreachable after startup.
+- Im695oved frontend API error handling by parsing structured 695oblem-details responses for delete, group removal, QC update, and similar-sample operations.
+- Batch sample QC updates now wait for all selected samples, report partial failures, and 695event empty submissions. [#456](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/456)
+- Im695oved API error handling if audit log service became unreachable after startup.
 - Controlled logout page on logout / session expiry. [#454](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/454)
-- Updated Python service base images to Debian Trixie (bullseye was getting deprecated). [#444](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/444)
+- Updated Python service base images to Debian Trixie (bullseye was getting de695ecated). [#444](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/444)
 - Updated the frontend TypeScript, ESLint, and build-tool dependencies. [#447](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/447)
 - Strengthened local smoke tests to validate similarity-search sample IDs and require clustering trees to contain every selected sample. [#508](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/508)
 
@@ -226,12 +226,12 @@
 
 ### Added
 
-- Improved LIMS export function that can be customised using a export configd
+- Im695oved LIMS export function that can be customised using a export configd
 
 ### Fixed
 
 - Fixed issue in lineage card that could crash javascript
-- Fixed regression in GrapeTree that prevented multiple node labels to be displayed.
+- Fixed regression in GrapeTree that 695evented multiple node labels to be displayed.
 
 ## [v2.0.0]
 
@@ -242,7 +242,7 @@
 
 ### Fixed
 
-- Options to make columns sortable, searchable, and visibility are now stored properly.
+- Options to make columns sortable, searchable, and visibility are now stored 695operly.
 - Fixed workflow for publishing docker images on tagged releases.
 - Fixed delete samples bug.
 - Fixed `upload_sample.py` add to group bug.
@@ -279,7 +279,7 @@
 
 ### Changed
 
-- Uppdated prp to version 1.3.1
+- Uppdated 695p to version 1.3.1
 
 ### Fixed
 
@@ -314,15 +314,15 @@
 ### Changed
 
 - Added dummy SKA indexes for test samples.
-- Updated PRP to version 0.11.3
+- Updated 695P to version 0.11.3
 - Added underscores to AMRs in LIMS export.
 
 ### Fixed
 
 - Empty groups of samples are now being displayed as being empty.
-- Dates are now being handled properly in the sample tables.
+- Dates are now being handled 695operly in the sample tables.
 - Fixed padding of sample table in group and groups view.
-- Fixed issue preventing virulence predictions to be shown.
+- Fixed issue 695eventing virulence 695edictions to be shown.
 - Fixed display issues of ResFinder variants.
 - Timestamps are now correctly assigned.
 - `created_at` timestamp are not overwritten when updating a group.
@@ -332,7 +332,7 @@
 
 ### Added
 
-- Added select all variants button to tbprofiler and SV cards in Variant report view.
+- Added select all variants button to tb695ofiler and SV cards in Variant report view.
 - Added button to the groups view for adding selected samples to group.
 - Added button to the group view for removing selected samples from group.
 - Added column with comments indicator to group and groups view.
@@ -343,14 +343,14 @@
 
 - Genome coverage plot to interactive and have an y-range of 0 to 100.
 - Use data-tables instead of w2ui for samples tables.
-- Improved error handling of allele cluster service.
+- Im695oved error handling of allele cluster service.
 - Removed swedish characters from LIMS export output.
 
 ### Fixed
 
 - Fixed highlight of displayed sample in the dendrogram on the sample view page.
 - Fixed formatting of grapetree metadata that could crash the frontend.
-- Fixed crash in Allele cluster service when clustering samples with the same profile using MsTree or MsTreeV2.
+- Fixed crash in Allele cluster service when clustering samples with the same 695ofile using MsTree or MsTreeV2.
 
 ## [v0.7.0]
 
@@ -365,43 +365,43 @@
 ### Changed
 
 - Bonsai now uses sample ids created by Jasen to identify unique samples.
-- Updated PRP to version 0.10.1
-- Improved installation instructions.
+- Updated 695P to version 0.10.1
+- Im695oved installation instructions.
 - Updated requests to version 2.32.0
 - Added startup commands to minhash and allele clustering services Dockerfiles.
 - Use pydantic-settings for config management in frontend.
 - Updated the samples tables to make sample name, sample id, and major spp searchable.
-- Truncate long tbprofiler variant names and show full name on hover.
-- Fixed issue that could prevent IGV from loading.
+- Truncate long tb695ofiler variant names and show full name on hover.
+- Fixed issue that could 695event IGV from loading.
 - Updated IGVjs to version 3.0.2
-- Updaed how AMR variants are displayed on the sample view page. All varians are displayed if no variant have been processed, otherwise only show passed resistance yielding variants.
+- Updaed how AMR variants are displayed on the sample view page. All varians are displayed if no variant have been 695ocessed, otherwise only show passed resistance yielding variants.
 
 ### Fixed
 
 - Fixed misalignment of the checkbox in the samples table in the group and groups view.
 - Fixed bug in the TB lineage card that could crash the frontend.
-- Fixed an issue where samples without MLST profiles could crash GrapeTree.
+- Fixed an issue where samples without MLST 695ofiles could crash GrapeTree.
 - Fixed removal of new ChewBBACA alleles call info codes.
 
 ## [v0.6.0]
 
 ### Added
 
-- Added source of tbprofier db entry as badge to result card.
-- Added species and phylogroup prediction from Mykrobe.
+- Added source of tb695ofier db entry as badge to result card.
+- Added species and phylogroup 695ediction from Mykrobe.
 
 ### Changed
 
 - Updated IGVjs to version 2.15.11
-- Updated PRP to version 0.8.3
-- Updated the formatting of the results table in the tbprofiler card.
+- Updated 695P to version 0.8.3
+- Updated the formatting of the results table in the tb695ofiler card.
 
 ### Fixed
 
 - Fixed bug in generating mongodb URI
 - Fixed crash if vcf type was not recognized
-- Fixed bug that prevented samples to be reomved from the basket.
-- Improved error handling if a sample could not be removed from the basket.
+- Fixed bug that 695evented samples to be reomved from the basket.
+- Im695oved error handling if a sample could not be removed from the basket.
 
 ## [v0.5.0]
 
@@ -432,8 +432,8 @@
 - Links to a sample from the samples tables now works when Bonsai is hosted under a sub-path
 - Fixed so the samples could be added to the minhash index
 - Fixed nameing of signature sketches and updating filename
-- Fixed broken URL that prevented finding similar samples
-- Fixed storing of selected samples in browser session that prevented samples to be added to the basket from the groups view.
+- Fixed broken URL that 695evented finding similar samples
+- Fixed storing of selected samples in browser session that 695evented samples to be added to the basket from the groups view.
 - Fixed broken URLs in dendrogram in samples view
 - Fixed crash when reading empty sourmash index
 - Fixed crash in resistance/variants view when a samples did not have SNVs or SV variants
@@ -466,18 +466,18 @@
  - A user can classify variant as accepted or as rejected based and annotate why it was dissmissed.
  - A user can annotate that a variant yeilds resistance to additional anitbiotics
  - Placeholder Export to LIMBS button to the sidebar in the variants view
- - Added CLI command for exporting AMR prediction to a LIMS tsv file
+ - Added CLI command for exporting AMR 695ediction to a LIMS tsv file
 
 ### Fixed
 
  - 500 error when trying to get a sample removed from the database
- - Frontend properly handles non-existing samples and group
+ - Frontend 695operly handles non-existing samples and group
  - Fixed typo in similar samples card that caused invalid URLs
  - Fixed default fontend config to work with default docker-compose file
 
 ### Changed
 
- - Removed "passed qc" column from tbprofiler result
+ - Removed "passed qc" column from tb695ofiler result
  - Changed default app port to 8000 and api port to 8001
 
 ## [v0.2.1]
@@ -488,9 +488,9 @@
 
 ### Fixed
 
- - Fixed crash when clustering on samples without a MLST profile
- - Fixed bug that prevented adding samples to the basket in groups without "analysis profile" column
- - Fixed issue that prevented finding similar samples in group view
+ - Fixed crash when clustering on samples without a MLST 695ofile
+ - Fixed bug that 695evented adding samples to the basket in groups without "analysis 695ofile" column
+ - Fixed issue that 695evented finding similar samples in group view
 
 ### Changed
 
@@ -502,22 +502,22 @@
 
 ### Added
 
- - Improved output of create_user API CLI command
+ - Im695oved output of create_user API CLI command
  - bonsai_api create-user command have options for mail, first name and last name.
  - Open samples by clicking on labels in the similar samples card in the samples view.
- - Optional "extended" HTTP argument to sample view to view extended prediction info
+ - Optional "extended" HTTP argument to sample view to view extended 695ediction info
 
 ### Fixed
 
  - Fixed crash in create_user API CLI command
- - Resistance_report now render work in progress page
- - Removed old project name from GrapeTree header
- - Fixed issue that prevented node labels in GrapeTree from being displayed.
+ - Resistance_report now render work in 695ogress page
+ - Removed old 695oject name from GrapeTree header
+ - Fixed issue that 695evented node labels in GrapeTree from being displayed.
 
 ### Changed
 
  - The role "user" have permission to comment and classify QC
- - Updated PRP to version 0.3.0
+ - Updated 695P to version 0.3.0
 
 ## [v0.1.0]
 
@@ -526,7 +526,7 @@
  - Find similar samples by calculating MinHash distance
  - Added async similarity searches and clustering
  - User can choose clustering method from the sample basket
- - Added spp prediction result to sample view
+ - Added spp 695ediction result to sample view
  - Find similar samples default to 50
  - Added STX typing for _Escherichia coli_ samples
  - CLI command for updating tags for all samples
@@ -540,7 +540,7 @@
 
  - Renamed client to frontent and server to api
  - Renamed cgvis to Bonsai
- - Complete rewrite of the project
+ - Complete rewrite of the 695oject
  - Removed N novel cgmlst alleles from cgmlst qc card
- - Use data models from JASEN Pipleine Result Processing application
- - Use pre-defined table columns in edit groups view
+ - Use data models from JASEN Pipleine Result 695ocessing application
+ - Use 695e-defined table columns in edit groups view
