@@ -16,6 +16,9 @@ from .exceptions import GenomeResourceError
 from .io import to_relative_resource
 
 
+DEFAULT_WORKER_TIMEOUT = 60
+
+
 class Finding(BaseModel):
     """A resource problem with enough context to identify its sample."""
 
@@ -179,7 +182,10 @@ async def check_worker(
 
 
 async def run_check(
-    progress: Callable[[str], None] | None = None, *, include_alignments: bool = False
+    progress: Callable[[str], None] | None = None,
+    *,
+    include_alignments: bool = False,
+    ska_timeout: int = DEFAULT_WORKER_TIMEOUT,
 ) -> DoctorReport:
     """Check every sample without pagination or full-model hydration."""
     report = DoctorReport()
@@ -259,7 +265,12 @@ async def run_check(
     notify(f"Sample scan complete: {report.checked_samples} samples.")
     results = await asyncio.gather(
         *(
-            check_worker(name, samples, timeout=60, progress=progress)
+            check_worker(
+                name,
+                samples,
+                timeout=ska_timeout if name == "ska" else DEFAULT_WORKER_TIMEOUT,
+                progress=progress,
+            )
             for name, samples in batches.items()
         )
     )

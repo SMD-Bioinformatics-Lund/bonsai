@@ -27,7 +27,8 @@ Check sample integrity
 
 Run ``doctor`` in the API container to check all samples for SKA and MinHash
 issues. Add ``--include-alignments`` to also check alignment files and their
-indexes.
+indexes. The SKA job and Doctor's wait for its result each have a 60-second
+limit by default. Use ``--ska-timeout 300`` to give each five minutes.
 
 .. code-block:: bash
 

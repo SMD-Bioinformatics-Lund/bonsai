@@ -6,7 +6,7 @@ from collections import Counter
 
 import click
 
-from bonsai_api.doctor import DoctorReport, Finding, run_check
+from bonsai_api.doctor import DEFAULT_WORKER_TIMEOUT, DoctorReport, Finding, run_check
 
 
 SAMPLE_ID_FIELDS = {
@@ -127,6 +127,14 @@ def show_alert(report: DoctorReport, max_samples: int, sample_id_format: str) ->
     help="Also check alignment files and their indexes.",
 )
 @click.option(
+    "--ska-timeout",
+    type=click.IntRange(min=1),
+    default=DEFAULT_WORKER_TIMEOUT,
+    show_default=True,
+    metavar="SECONDS",
+    help="Time limit for the SKA worker job and for Doctor to wait for its result.",
+)
+@click.option(
     "--max-samples",
     type=click.IntRange(min=0),
     default=20,
@@ -146,6 +154,7 @@ def doctor(
     output: str | None,
     report_format: str,
     include_alignments: bool,
+    ska_timeout: int,
     max_samples: int,
     sample_id_format: str,
 ):
@@ -161,6 +170,7 @@ def doctor(
             run_check(
                 progress=show_progress if report_format == "tsv" else None,
                 include_alignments=include_alignments,
+                ska_timeout=ska_timeout,
             )
         )
     except Exception as error:
