@@ -36,6 +36,52 @@ Cluster signatures with their minhash profile
 ### find_similar_and_cluster
 
 Combination of `similar` and `cluster`. For first finding signatures similar to reference and then cluster in one job.
+
+## Catching up an offline migration
+
+Use `minhash-service catch-up-index` for an existing import backlog. It inventories
+the ready, deferred, scheduled and failed MinHash jobs and counts the signatures
+registered in the Bonsai API database. The default invocation is read-only.
+The command uses the worker's Redis, MinHash MongoDB and signature directory.
+Set `--bonsai-database NAME` if the API database on that MongoDB server differs
+from the default `bonsai` or the worker's `DATABASE_NAME` environment setting.
+
+For a Compose deployment, use the same Compose project and service configuration
+as the running instance. Verify that the one-off container mounts the existing
+signature volume. Compare its inventory with the expected import size before applying.
+
+```sh
+docker compose build minhash_service
+docker compose run --rm --no-deps minhash_service minhash-service catch-up-index
+```
+
+When ready for the handover, pause submissions, QC edits and searches. Stop the
+MinHash worker with enough time to finish its current job. Keep Redis and MongoDB
+running throughout the migration.
+
+```sh
+docker compose stop -t 1900 minhash_cron_service minhash_service
+docker compose run --rm --no-deps minhash_service minhash-service catch-up-index --apply
+```
+
+The command recovers the registered upload payloads, checks the stored files,
+and uses the API's final QC status for the configured k-mer size. It builds the
+index once and verifies unique checksum membership and per-sample index flags.
+RQ records the superseded upload and index/QC jobs as canceled. Their job records
+remain available for inspection. Other tasks and jobs needed by unresolved
+dependencies stay in their queues or registries.
+
+On interruption, rerun the same command with the worker stopped. It reuses
+verified files and an index that already matches the final state. A partial run
+exits nonzero and reports counts and retained migration job IDs. Check those jobs
+and any missing registered signatures before restarting. The existing Bonsai
+Doctor report can locate missing resources by sample once the worker is available.
+Resume the services after successful verification.
+
+```sh
+docker compose up -d --no-deps minhash_service minhash_cron_service
+```
+
 ## Repairing the index
 
 After deploying these fixes to every MinHash worker, pause similarity searches

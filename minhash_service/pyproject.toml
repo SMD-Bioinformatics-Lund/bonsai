@@ -35,6 +35,8 @@ dependencies = [
 test = [ 
   "pytest",
   "pytest-mock",
+  "fakeredis",
+  "mongomock",
 ]
 
 [tool.isort]

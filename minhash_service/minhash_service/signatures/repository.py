@@ -150,6 +150,15 @@ class SignatureRepository:
         """Include a sample in future analysis. Returns True if a document was modified."""
         return self._set_flag(sample_id, flag="exclude_from_analysis", status=False)
 
+    def set_qc_exclusion(self, sample_id: str, kmer_size: int, excluded: bool) -> None:
+        """Apply the API QC decision to the sketch used by the search index."""
+        result = self._col.update_one(
+            {"sample_id": sample_id, "kmer_size": kmer_size},
+            {"$set": {"exclude_from_analysis": excluded}},
+        )
+        if result.matched_count != 1:
+            raise RuntimeError("Signature record disappeared during QC reconciliation")
+
     def marked_for_deletion(self, sample_id: str) -> bool:
         """Stage all sketches for deletion; already marked is success on retry."""
         result = self._col.update_many(

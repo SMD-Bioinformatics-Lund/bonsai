@@ -3,6 +3,7 @@
 import logging
 
 import click
+from fasteners import InterProcessLock
 from redis import Redis
 from rq import Queue
 from rq.cron import CronScheduler
@@ -18,6 +19,7 @@ from minhash_service.core.models import Event, EventType
 from minhash_service.db import MongoDB
 from minhash_service.integrity.checker import check_signature_integrity
 from minhash_service.integrity.report_model import InitiatorType
+from minhash_service.migration import catch_up
 from minhash_service.tasks import dispatch_job
 from minhash_service.tasks.handlers import rebuild_index
 from minhash_service.tasks.dispatch import SimpleWhitelistWorker
@@ -206,3 +208,32 @@ def _filter_signatures_for_index(repo, kmer_size: int):
         if sig.kmer_size == kmer_size:
             signatures.append(sig)
     return signatures
+
+
+@main.command()
+@click.option(
+    "--apply", is_flag=True,
+    help="Recover signatures, reconcile QC, build the index and retire verified jobs.",
+)
+@click.option(
+    "--bonsai-database", envvar="DATABASE_NAME", default="bonsai", show_default=True,
+    help="Bonsai API database on the worker's MongoDB server.",
+)
+def catch_up_index(apply: bool, bonsai_database: str):
+    """Inspect or catch up a MinHash queue during an offline migration."""
+    MongoDB.setup(
+        host=cnf.mongodb.host, port=cnf.mongodb.port, db_name=cnf.mongodb.database
+    )
+    samples = MongoDB.get_db().client[bonsai_database]["sample"]
+    redis = Redis(host=cnf.redis.host, port=cnf.redis.port)
+    queue = Queue(cnf.redis.queue, connection=redis)
+    if not apply:
+        catch_up(queue, samples, apply=False)
+        return
+    lock = InterProcessLock(str(cnf.signature_dir / ".migration.lock"))
+    if not lock.acquire(blocking=False):
+        raise click.ClickException("Another MinHash catch-up is running.")
+    try:
+        catch_up(queue, samples, apply=True)
+    finally:
+        lock.release()
