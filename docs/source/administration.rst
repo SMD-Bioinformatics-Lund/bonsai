@@ -27,7 +27,9 @@ Check sample integrity
 
 Run ``doctor`` in the API container to check all samples for SKA and MinHash
 issues. Add ``--include-alignments`` to also check alignment files and their
-indexes.
+indexes. Each worker job and Doctor's wait for its result have a 60-second
+limit by default. Use ``--ska-timeout 300`` or ``--minhash-timeout 300`` to
+give the corresponding check five minutes.
 
 .. code-block:: bash
 
@@ -66,6 +68,10 @@ Every alert run writes its summary to stderr, including clean runs. Findings
 and incomplete checks follow the summary. Alert output lists the first 20
 affected sample IDs per check by default, along with the total affected. Use
 ``--max-samples N`` to change the limit or ``--max-samples 0`` for counts only.
+Samples with the same combination of findings appear under a shared heading,
+with one ID per line for copying. Use ``--sample-id-format external`` for Lab IDs
+or ``--sample-id-format lims`` for LIMS IDs. The default is ``uuid``, which is
+also used for samples missing the requested ID.
 An optional ``--output PATH`` writes the full TSV alongside the alert.
 
 Alignment paths use the same rules as IGV under ``annotations_dir``, including

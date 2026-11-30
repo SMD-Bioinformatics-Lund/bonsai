@@ -6,7 +6,14 @@ from collections import Counter
 
 import click
 
-from bonsai_api.doctor import DoctorReport, run_check
+from bonsai_api.doctor import DEFAULT_WORKER_TIMEOUT, DoctorReport, Finding, run_check
+
+
+SAMPLE_ID_FIELDS = {
+    "uuid": "sample_id",
+    "external": "external_sample_id",
+    "lims": "lims_id",
+}
 
 
 def write_tsv(report: DoctorReport, path: str) -> str:
@@ -68,14 +75,15 @@ def show_tsv_details(report: DoctorReport, output_name: str) -> None:
     click.echo(f"Report written to: {output_name}")
 
 
-def show_alert(report: DoctorReport, max_samples: int) -> None:
-    """Print affected sample IDs and incomplete checks to stderr."""
+def show_alert(report: DoctorReport, max_samples: int, sample_id_format: str) -> None:
+    """Print affected sample IDs grouped by their findings."""
     labels = {"alignment": "Alignment", "minhash": "MinHash", "ska": "SKA"}
-    findings_by_check: dict[str, dict[str, set[str]]] = {}
+    id_field = SAMPLE_ID_FIELDS[sample_id_format]
+    findings_by_check: dict[str, dict[str, list[Finding]]] = {}
     for finding in report.findings:
         check = finding.file_type.split("-", 1)[0]
         samples = findings_by_check.setdefault(check, {})
-        samples.setdefault(finding.sample_id, set()).add(finding.message)
+        samples.setdefault(finding.sample_id, []).append(finding)
 
     for check, samples in sorted(findings_by_check.items()):
         count = len(samples)
@@ -83,8 +91,14 @@ def show_alert(report: DoctorReport, max_samples: int) -> None:
         if 0 < max_samples < count:
             summary += f" (showing first {max_samples})"
         click.echo(summary, err=True)
-        for sample_id, messages in sorted(samples.items())[:max_samples]:
-            click.echo(f"  {sample_id}  {', '.join(sorted(messages))}", err=True)
+        groups: dict[tuple[str, ...], list[str]] = {}
+        for sample_id, findings in sorted(samples.items())[:max_samples]:
+            messages = tuple(sorted({finding.message for finding in findings}))
+            label = getattr(findings[0], id_field) or sample_id
+            groups.setdefault(messages, []).append(label)
+        for messages, sample_ids in sorted(groups.items()):
+            heading = " + ".join(messages)
+            click.echo("\n".join([f"  {heading}", *sample_ids, ""]), err=True)
 
     if report.errors:
         click.echo("Doctor check incomplete", err=True)
@@ -113,11 +127,34 @@ def show_alert(report: DoctorReport, max_samples: int) -> None:
     help="Also check alignment files and their indexes.",
 )
 @click.option(
+    "--ska-timeout",
+    type=click.IntRange(min=1),
+    default=DEFAULT_WORKER_TIMEOUT,
+    show_default=True,
+    metavar="SECONDS",
+    help="Time limit for the SKA worker job and for Doctor to wait for its result.",
+)
+@click.option(
+    "--minhash-timeout",
+    type=click.IntRange(min=1),
+    default=DEFAULT_WORKER_TIMEOUT,
+    show_default=True,
+    metavar="SECONDS",
+    help="Time limit for the MinHash worker job and for Doctor to wait for its result.",
+)
+@click.option(
     "--max-samples",
     type=click.IntRange(min=0),
     default=20,
     show_default=True,
     help="Maximum sample IDs per check in alert output. Use 0 for counts only.",
+)
+@click.option(
+    "--sample-id-format",
+    type=click.Choice(tuple(SAMPLE_ID_FIELDS)),
+    default="uuid",
+    show_default=True,
+    help="ID shown in alerts. External is the Lab ID. Missing IDs use the UUID.",
 )
 @click.pass_context
 def doctor(
@@ -125,7 +162,10 @@ def doctor(
     output: str | None,
     report_format: str,
     include_alignments: bool,
+    ska_timeout: int,
+    minhash_timeout: int,
     max_samples: int,
+    sample_id_format: str,
 ):
     """Check SKA and MinHash data for all samples."""
     if report_format == "tsv" and output is None:
@@ -139,6 +179,8 @@ def doctor(
             run_check(
                 progress=show_progress if report_format == "tsv" else None,
                 include_alignments=include_alignments,
+                ska_timeout=ska_timeout,
+                minhash_timeout=minhash_timeout,
             )
         )
     except Exception as error:
@@ -148,7 +190,7 @@ def doctor(
         show_summary(report, include_alignments, err=True)
         if report.findings or report.errors:
             click.echo(err=True)
-            show_alert(report, max_samples)
+            show_alert(report, max_samples, sample_id_format)
     if output is not None:
         try:
             output_name = write_tsv(report, output)

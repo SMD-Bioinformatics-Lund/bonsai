@@ -75,7 +75,12 @@ async def test_all_assays_and_samples_are_checked(database, include_alignments):
 
 
 @pytest.mark.asyncio
-async def test_report_uses_parameters_from_minhash_worker(database, monkeypatch):
+@pytest.mark.parametrize(
+    "ska_timeout,minhash_timeout", [(60, 60), (300, 60), (60, 180)]
+)
+async def test_report_uses_parameters_from_minhash_worker(
+    database, monkeypatch, ska_timeout, minhash_timeout
+):
     await database.insert_one(sample("one") | {"ska_index": "one.skf"})
     worker = AsyncMock(
         side_effect=[
@@ -89,11 +94,15 @@ async def test_report_uses_parameters_from_minhash_worker(database, monkeypatch)
     )
     monkeypatch.setattr(doctor, "check_worker", worker)
 
-    report = await doctor.run_check()
+    report = await doctor.run_check(
+        ska_timeout=ska_timeout, minhash_timeout=minhash_timeout
+    )
 
     assert report.minhash_parameters == doctor.MinHashParameters(
         kmer_size=51, index_format="SBT"
     )
+    timeouts = {call.args[0]: call.kwargs["timeout"] for call in worker.await_args_list}
+    assert timeouts == {"ska": ska_timeout, "minhash": minhash_timeout}
 
 
 def test_alignment_uses_current_resources_and_checks_index(tmp_path, monkeypatch):
@@ -239,8 +248,9 @@ def test_report_and_exit_status(monkeypatch, tmp_path, errors, findings, expecte
         ],
     )
 
-    async def fake_check(progress, *, include_alignments):
+    async def fake_check(progress, *, include_alignments, ska_timeout, minhash_timeout):
         assert not include_alignments
+        assert ska_timeout == minhash_timeout == 60
         progress("Scanning samples and checking alignment files...")
         return report
 
@@ -295,10 +305,22 @@ def test_alert_always_prints_summary_to_stderr(monkeypatch, errors, exit_code):
     monkeypatch.setattr(doctor_cli, "run_check", check)
 
     result = CliRunner(mix_stderr=False).invoke(
-        cli, ["doctor", "--format", "alert", "--include-alignments"]
+        cli,
+        [
+            "doctor",
+            "--format",
+            "alert",
+            "--include-alignments",
+            "--ska-timeout",
+            "300",
+            "--minhash-timeout",
+            "180",
+        ],
     )
 
-    check.assert_awaited_once_with(progress=None, include_alignments=True)
+    check.assert_awaited_once_with(
+        progress=None, include_alignments=True, ska_timeout=300, minhash_timeout=180
+    )
     assert result.exit_code == exit_code
     assert result.stdout == ""
     summary, _, details = result.stderr.partition("\n\n")
@@ -347,7 +369,7 @@ def test_alert_survives_tsv_output_failure(monkeypatch, tmp_path, output):
 
     assert result.exit_code == 2
     assert result.stdout == ""
-    assert "one  SKA index file is missing" in result.stderr
+    assert "  SKA index file is missing\none\n" in result.stderr
     assert "MinHash worker timed out" in result.stderr
     assert "Could not write report" in result.stderr
 
@@ -383,7 +405,9 @@ def test_alert_limits_distinct_sample_ids_per_check(
 
     result = CliRunner(mix_stderr=False).invoke(cli, args)
 
-    check.assert_awaited_once_with(progress=None, include_alignments=False)
+    check.assert_awaited_once_with(
+        progress=None, include_alignments=False, ska_timeout=60, minhash_timeout=60
+    )
     assert result.exit_code == 1
     assert result.stdout == ""
     summary, _, details = result.stderr.partition("\n\n")
@@ -395,16 +419,67 @@ def test_alert_limits_distinct_sample_ids_per_check(
     assert "SKA findings for 52 sample(s)" in details
     for prefix in ("minhash", "ska"):
         ids = [
-            line.split()[0]
+            line
             for line in details.splitlines()
-            if line.startswith(f"  {prefix}-")
+            if line.startswith(f"{prefix}-")
         ]
-        assert ids == [f"{prefix}-{number:02}" for number in range(listed)]
+        assert sorted(ids) == [f"{prefix}-{number:02}" for number in range(listed)]
     if listed:
         assert f"(showing first {listed})" in result.stderr
-        assert "minhash-00  File is missing, Index entry is missing" in result.stderr
+        assert "  File is missing + Index entry is missing\nminhash-00\n" in details
+    else:
+        assert "File is missing" not in details
     with output.open(newline="") as handle:
         assert len(list(csv.DictReader(handle, delimiter="\t"))) == len(findings)
+
+
+@pytest.mark.parametrize(
+    ("id_format", "group_ids"),
+    [
+        ("uuid", "one\ntwo\n"),
+        ("external", "lab-shared\nlab-shared\n"),
+        ("lims", "lims-one\nlims-two\n"),
+    ],
+)
+def test_alert_groups_exact_findings_and_displays_selected_ids(
+    monkeypatch, id_format, group_ids
+):
+    findings = [
+        doctor.Finding(
+            sample_id=sid,
+            external_sample_id="lab-shared",
+            lims_id=f"lims-{sid}",
+            file_type=file_type,
+            message=message,
+        )
+        for sid in ("two", "one")
+        for file_type, message in (
+            ("minhash-index", "Index entry is missing"),
+            ("minhash", "Signature file is missing"),
+            ("minhash", "Signature file is missing"),
+        )
+    ]
+    findings.append(
+        doctor.Finding(
+            sample_id="three", file_type="minhash", message="Signature file is missing"
+        )
+    )
+    report = doctor.DoctorReport(checked_samples=3, findings=findings)
+    monkeypatch.setattr(doctor_cli, "run_check", AsyncMock(return_value=report))
+
+    result = CliRunner(mix_stderr=False).invoke(
+        cli, ["doctor", "--format", "alert", "--sample-id-format", id_format]
+    )
+
+    _, _, details = result.stderr.partition("\n\n")
+    assert result.exit_code == 1
+    assert details == (
+        "MinHash findings for 3 sample(s)\n"
+        "  Index entry is missing + Signature file is missing\n"
+        f"{group_ids}\n"
+        "  Signature file is missing\n"
+        "three\n\n"
+    )
 
 
 def test_database_failure_is_reported(monkeypatch, tmp_path):
