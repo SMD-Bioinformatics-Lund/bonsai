@@ -185,6 +185,8 @@ export async function initGroupView(
   selectionCount.setAttribute("role", "status");
   selectionCount.setAttribute("data-test-id", "sample-selection-count");
   const baseTableConfig = sampleTableConfig(exportVisibleColumnsOnly);
+  const overviewSearch = document.querySelector<HTMLTemplateElement>("#overview-search-template")
+    ?.content.firstElementChild as HTMLElement | undefined;
   const tableConfig = {
     ...baseTableConfig,
     preDrawCallback: function () {
@@ -199,6 +201,7 @@ export async function initGroupView(
     layout: {
       ...baseTableConfig.layout,
       topStart: ["pageLength", selectionCount],
+      topEnd: overviewSearch ?? "search",
     },
     columnDefs: [{
       targets: directSearchColumnIds.map((columnId) => `[data-column-id="${columnId}"]`),
@@ -222,6 +225,23 @@ export async function initGroupView(
   } catch (error) {
     showSampleTable();
     throw error;
+  }
+  if (overviewSearch) {
+    const input = overviewSearch.querySelector("input");
+    const dt = table.getTable();
+    input.addEventListener("input", () => dt.search(input.value).draw());
+    input.addEventListener("paste", (event) => {
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text || !/[\r\n]/.test(text)) return;
+
+      event.preventDefault();
+      const ids = new Set(text.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean));
+      input.value = [...ids].join(", ");
+      const matchedRows = new Set(dt.rows((_index, _data, row: HTMLTableRowElement) =>
+        JSON.parse(row.dataset.searchIds).some((id: string) => ids.has(id)),
+      ).indexes().toArray());
+      dt.search(ids.size ? (_text, _row, index?: number) => matchedRows.has(index) : "").draw();
+    });
   }
   const updateSelectionCount = () => {
     const dt = table.getTable();

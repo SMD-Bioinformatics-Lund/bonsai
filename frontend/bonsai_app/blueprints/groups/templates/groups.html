@@ -44,7 +44,13 @@
                 {{ qc_bulk_toggle(bad_qc_actions) }}
             </div>
         </nav>
-        {{ sample_table(table_data) }}
+        <template id="overview-search-template">
+            <div class="dt-search">
+                <label for="overview-search">Search:</label>
+                <input id="overview-search" type="search" class="form-control form-control-sm" aria-controls="sample-table">
+            </div>
+        </template>
+        {{ sample_table(table_data, search_ids=true) }}
     </div>
 </div>
 <script src="{{ asset_url('group-view.js') }}"></script>

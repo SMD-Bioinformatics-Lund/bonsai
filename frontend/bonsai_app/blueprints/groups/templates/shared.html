@@ -102,7 +102,7 @@
     </button>
 {% endmacro %}
 
-{% macro sample_table(table_data, default_sort=none) %}
+{% macro sample_table(table_data, default_sort=none, search_ids=false) %}
     {# build sample table, hidden until the table library has set it up #}
     <div id="sample-table-loading" class="d-flex justify-content-center my-5">
         <div class="spinner-border text-success" role="status">
@@ -133,7 +133,12 @@
         </thead>
         <tbody>
             {% for row in table_data.rows %}
-                <tr id="{{ row.sample_id }}" {% if test_id is not none %}data-test-id="sample-row-{{ loop.index }}"{% endif %}>
+                <tr id="{{ row.sample_id }}"
+                    {% if search_ids %}data-search-ids='{{ [
+                        row.sample_id, row.get("sample_name"), row.get("lims_id"),
+                        row.get("external_sample_id"), row.get("sequencing_run")
+                    ] | tojson }}'{% endif %}
+                    {% if test_id is not none %}data-test-id="sample-row-{{ loop.index }}"{% endif %}>
                     {% for col_info in table_data.columns %}
                         {% set cell_data=row[col_info.id] %}
                         {{ select_render_func(cell_data, name=col_info.renderer) }}
