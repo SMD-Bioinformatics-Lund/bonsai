@@ -50,8 +50,26 @@ For a Compose deployment, use the same Compose project and service configuration
 as the running instance. Verify that the one-off container mounts the existing
 signature volume. Compare its inventory with the expected import size before applying.
 
+For a Docker Hub deployment, build the migration branch on the build host. The
+Dockerfile expects `minhash_service/` at the top of its build context. From the
+Bonsai checkout, the following builds from the committed service files and tags
+the image with the branch commit. The smoke test checks the packaged command.
+
 ```sh
-docker compose build minhash_service
+git switch fix/minhash-migration-catch-up
+migration_image="clinicalgenomicslund/bonsai-minhash-clustering:catch-up-$(git rev-parse --short HEAD)"
+git archive HEAD minhash_service | docker build --target production -f minhash_service/Dockerfile -t "$migration_image" -
+docker run --rm "$migration_image" minhash-service catch-up-index --help
+docker push "$migration_image"
+```
+
+On the staging host, temporarily set the `image:` for `minhash_service` to that
+exact tag. Pull it and run the inventory as a one-off container. The existing
+worker can continue processing during this step. For a deployment built locally,
+use `docker compose build minhash_service` in place of the pull.
+
+```sh
+docker compose pull minhash_service
 docker compose run --rm --no-deps minhash_service minhash-service catch-up-index
 ```
 
@@ -76,10 +94,11 @@ verified files and an index that already matches the final state. A partial run
 exits nonzero and reports counts and retained migration job IDs. Check those jobs
 and any missing registered signatures before restarting. The existing Bonsai
 Doctor report can locate missing resources by sample once the worker is available.
-Resume the services after successful verification.
+After successful verification, restore the original `minhash_service` image tag
+in staging's configuration and start the stopped containers.
 
 ```sh
-docker compose up -d --no-deps minhash_service minhash_cron_service
+docker compose start minhash_service minhash_cron_service
 ```
 
 ## Repairing the index
