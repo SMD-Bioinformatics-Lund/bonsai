@@ -242,3 +242,39 @@ def test_duplicate_check_uses_normalized_parser_software(monkeypatch):
         software_version="1.2.3",
         pipeline_run="run-1",
     )
+
+
+def test_shigatyper_ingestion_preserves_prediction(monkeypatch):
+    """Exercise the real SDK parser and capture the records passed to storage."""
+    create = AsyncMock()
+    upsert = AsyncMock()
+
+    @asynccontextmanager
+    async def transaction(_):
+        yield None
+
+    monkeypatch.setattr(analysis_service, "sample_exists", AsyncMock(return_value=True))
+    monkeypatch.setattr(analysis_service, "analysis_exists", AsyncMock(return_value=False))
+    monkeypatch.setattr(analysis_service, "create_analysis", create)
+    monkeypatch.setattr(analysis_service, "upsert_analysis_results", upsert)
+    monkeypatch.setattr(analysis_service, "managed_transaction", transaction)
+    report = (
+        b"sample\tprediction\tipaB\tnotes\ns1\tShigella dysenteriae serotype 3\t+\tsynthetic note\n"
+    )
+    response = asyncio.run(
+        analysis_service.ingest_analysis_service(
+            SimpleNamespace(client=None),
+            sample_id="sample-1",
+            software="shigatyper",
+            software_version="2.0.5",
+            file=SimpleNamespace(file=BytesIO(report), filename="s1.tsv"),
+        )
+    )
+    assert response["envelopes"]["shigatype"]["status"] == "parsed"
+    stored = create.call_args.kwargs["doc"]
+    value = stored["envelopes"]["shigatype"]["value"]
+    assert value["prediction"] == "Shigella dysenteriae serotype 3"
+    assert value["ipaB"] == "+"
+    assert value["notes"] == "synthetic note"
+    assert upsert.call_args.kwargs["field_name"] == "typing_result"
+    assert upsert.call_args.kwargs["item"]["result"] == value
