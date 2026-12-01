@@ -1179,6 +1179,22 @@
         {{ pred.analysis_type | capitalize }} [<i>{{ pred.software }} v{{ pred.software_version }}</i>]
     </div>
     <div class="card-body">
+        {% if pred.software == "shigatyper" %}
+        <div>
+            <span class="fw-semibold">Prediction:</span>
+            {{ pred.result.prediction }}
+        </div>
+        <div>
+            <span class="fw-semibold">ipaB:</span>
+            {{ pred.result.ipaB | default(none) | fmt_null_values }}
+        </div>
+        {% if pred.result.notes | default(none) %}
+        <div class="mt-2">
+            <h6 class="fw-semibold">Notes</h6>
+            <p>{{ pred.result.notes }}</p>
+        </div>
+        {% endif %}
+        {% else %}
         <div>
             <span class="fw-semibold">Serotype:</span>
             {{ pred.result.predicted_serotype }}
@@ -1224,6 +1240,7 @@
                 <p>{{ pred.result.comments }}</p>
             {% endif %}
         </div>
+        {% endif %}
     </div>
 </div>
 {% endmacro %}

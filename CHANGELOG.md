@@ -40,6 +40,7 @@
 
 ### Fixed
 
+- Show ShigaTyper predictions, ipaB results, and notes on sample pages while retaining the legacy ShigaPass card. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Accept Gambitcore uploads with missing scientific names, assembly QC flags, or core metrics when an assessment is skipped. [#692](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/692)
 - Show a message in the Similar samples card when there is no tree to display. [#691](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/691)
 - Export only the visible columns when copying or downloading the group Summary table. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
