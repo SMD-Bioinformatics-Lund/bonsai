@@ -121,7 +121,11 @@
 {% endmacro %}
 
 {% macro number_renderer(cell_info) %}
-    <td>{{ cell_info | fmt_number }}</td>
+    {% set original_value = cell_info | fmt_number %}
+    {% set displayed_value = cell_info | fmt_number(sig_digits=2) %}
+    {% set search_value = original_value ~ " " ~ displayed_value
+        if displayed_value != original_value else original_value %}
+    <td data-order="{{ original_value }}" data-search="{{ search_value }}">{{ displayed_value }}</td>
 {% endmacro %}
 
 {% macro date_renderer(cell_info) %}

@@ -1,9 +1,11 @@
 """Column relevance is based on sample values rather than rendered placeholders."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from bs4 import BeautifulSoup
 
 from bonsai_app.blueprints.groups.controller import format_tablular_data
 from bonsai_app.blueprints.groups.views import _get_group_table_columns
@@ -18,6 +20,44 @@ def test_empty_values_are_not_relevant(value):
 @pytest.mark.parametrize("value", [0, False, "unknown", [0], {"x": False}])
 def test_falsy_measurements_are_relevant(value):
     assert has_value(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "display", "original"),
+    [
+        (98.12345678901234, "98.12", "98.12345678901234"),
+        (91.98765432109876, "91.99", "91.98765432109876"),
+        (0, "0", "0"),
+        (1234567, "1,234,567", "1,234,567"),
+        ("-", "-", "-"),
+    ],
+)
+def test_group_number_cell_limits_display_precision(app, value, display, original):
+    template = app.jinja_env.from_string(
+        '{% from "cell_fmt.html" import number_renderer %}{{ number_renderer(value) }}'
+    )
+    cell = BeautifulSoup(template.render(value=value), "html.parser").find("td")
+
+    assert cell.get_text(strip=True) == display
+    assert cell["data-order"] == original
+    expected_search = original if display == original else f"{original} {display}"
+    assert cell["data-search"] == expected_search
+
+
+def test_group_number_column_uses_original_values_in_search_builder(app):
+    template = app.jinja_env.from_string(
+        '{% from "shared.html" import sample_table %}{{ sample_table(table_data) }}'
+    )
+    table_data = format_tablular_data(
+        [{"sample_id": "sample-1", "coverage": 91.987}],
+        [{"id": "coverage", "label": "Coverage", "type": "number", "sortable": True}],
+    )
+    header = BeautifulSoup(template.render(table_data=table_data), "html.parser").find("th")
+    sources = json.loads(header["data-data"])
+
+    assert sources["filter"] == "0.@data-search"
+    assert sources["sort"] == "0.@data-order"
+    assert json.loads(header["data-search-builder"])["orthogonal"] == "sort"
 
 
 def test_group_filters_keep_populated_columns_without_changing_layout():
