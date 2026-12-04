@@ -1053,7 +1053,13 @@
                     <th scope="row">Lineage</th>
                     <td>{{ lineage.lineage | replace('lineage', '') }}</td>
                     <td>{{ lineage.family }}</td>
-                    <td>{{ lineage.fraction }}</td>
+                    <td>
+                        {% if lineage.fraction is number %}
+                            {{ "%.2g" | format(lineage.fraction) }}
+                        {% else %}
+                            {{ lineage.fraction | fmt_null_values }}
+                        {% endif %}
+                    </td>
                 </tr>
             {% endfor%}
         </tbody>
