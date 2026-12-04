@@ -40,7 +40,7 @@
 
 ### Fixed
 
-- Speed up row selection in large sample tables by redrawing only while "Show only selected" is active. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Speed up row selection in large sample tables by redrawing only while "Show only selected" is active. [#702](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/702)
 - Show ShigaTyper predictions, ipaB results, and notes on sample pages while retaining the legacy ShigaPass card. [#696](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/696)
 - Accept Gambitcore uploads with missing scientific names, assembly QC flags, or core metrics when an assessment is skipped. [#692](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/692)
 - Show a message in the Similar samples card when there is no tree to display. [#691](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/691)
