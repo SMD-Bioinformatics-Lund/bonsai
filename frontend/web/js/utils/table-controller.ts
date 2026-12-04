@@ -104,20 +104,25 @@ function manageSelectSimilarBtn(selectedRows: string[]): void {
 
 export function initSamplesTable(tableId: string, tableConfig: Config): TableController {
   const controller = new TableController(tableId, tableConfig);
-  controller.getTable().on("select deselect", () => controller.getTable().draw(false));
-
-  // add callback functions
-  const funcs: TblStateCallbackFunc[] = [
+  const table = controller.getTable();
+  const callbacks: TblStateCallbackFunc[] = [
     manageAddToBasketBtn,
     manageRemoveSamplesBtn,
     manageSelectSimilarBtn,
     manageAnnotateQcBtn,
   ];
-  for (const callback of funcs) {
-    controller.getTable().on("select deselect", () => {
-      callback(controller.getSelectedRows());
-    });
-  }
+
+  table.on("select deselect", () => {
+    // DataTables Select uses this fixed search for "Show only selected".
+    if (table.search.fixed("dt-select")) {
+      table.draw(false);
+    }
+
+    const selectedRows = controller.getSelectedRows();
+    for (const callback of callbacks) {
+      callback(selectedRows);
+    }
+  });
 
   return controller;
 }
