@@ -124,14 +124,12 @@ def test_overview_requires_login(app):
     assert app.test_client().get("/groups").status_code == 302
 
 
-@pytest.mark.parametrize("group_key", ["saureus", "staphylococcus"])
-def test_group_requests_and_renders_staphylococcus_columns(overview_client, group_key):
+def test_group_renders_configured_staphylococcus_columns(overview_client):
     client, api, api_response, sample = overview_client
     api.get_group = Mock(
         return_value=SimpleNamespace(
             display_name="Staphylococcus",
-            group_key=group_key,
-            table_columns=[],
+            table_columns=["sample_name", "pvl", "mrsa"],
             description=None,
             modified_at=sample["created_at"],
         )
@@ -156,11 +154,6 @@ def test_group_requests_and_renders_staphylococcus_columns(overview_client, grou
             for column in columns
         ]
     )
-    api.get_valid_summary_columns.return_value["columns"].extend(
-        {**column, "default_group_keys": ["saureus", "staphylococcus"]}
-        for column in columns
-        if column["id"] in ("pvl", "mrsa")
-    )
     api_response.data = {"data": [{**sample, "pvl": "PVL pos", "mrsa": "MRSA"}]}
     api.get_sample_summaries.return_value = api_response.data
 
@@ -168,6 +161,7 @@ def test_group_requests_and_renders_staphylococcus_columns(overview_client, grou
 
     assert response.status_code == 200
     api.get_valid_group_columns.assert_called_once_with(group_id="group-1", include_invisible=True)
+    api.get_valid_summary_columns.assert_not_called()
     api.get_sample_summaries.assert_called_once_with(group_id="group-1", limit=None)
     api.request_json.assert_not_called()
     table = sample_table_html(response)

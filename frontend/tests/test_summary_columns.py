@@ -70,22 +70,3 @@ def test_group_table_includes_columns_available_to_toggle(visible, locked, inclu
 
     api.get_valid_group_columns.assert_called_once_with(group_id="group-1", include_invisible=True)
     assert columns == ([column] if included else [])
-
-
-def test_unconfigured_ecoli_group_uses_manifest_defaults():
-    api = Mock()
-    api.get_valid_summary_columns.return_value = {
-        "columns": [
-            {"id": "stx"},
-            {"id": "oh"},
-            {"id": "pvl", "default_group_keys": ["saureus", "staphylococcus"]},
-            {"id": "mrsa", "default_group_keys": ["saureus", "staphylococcus"]},
-        ]
-    }
-
-    columns = _get_group_table_columns(
-        api, SimpleNamespace(table_columns=[], group_key="ecoli"), "group-1"
-    )
-
-    api.get_valid_group_columns.assert_not_called()
-    assert columns == [{"id": "stx"}, {"id": "oh"}]

@@ -13,14 +13,12 @@ from bonsai_api.models.group import (
 from bonsai_api.services.group_service import build_column_overrides
 
 
-def test_manifest_exposes_group_specific_defaults():
+def test_staphylococcus_columns_are_optional_in_the_manifest():
     public = ManifestOutput.from_internals(MANIFEST).model_dump(mode="json", exclude_none=True)
     columns = {column["id"]: column for column in public["columns"]}
 
-    assert columns["pvl"]["default_group_keys"] == ["saureus", "staphylococcus"]
-    assert columns["mrsa"]["default_group_keys"] == ["saureus", "staphylococcus"]
-    assert "default_group_keys" not in columns["stx"]
-    assert "default_group_keys" not in columns["oh"]
+    assert columns["pvl"]["default_visible"] is False
+    assert columns["mrsa"]["default_visible"] is False
 
 
 @pytest.mark.asyncio
@@ -67,25 +65,23 @@ async def test_explicit_preset_visibility_takes_precedence():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("group_key", "expected"),
-    [("saureus", ["pvl", "mrsa"]), ("staphylococcus", ["pvl", "mrsa"]), ("ecoli", [])],
-)
-async def test_staphylococcus_summary_column_defaults(group_key, expected):
+async def test_group_preset_can_show_staphylococcus_columns():
     group = GroupRecordDb(
-        core=GroupCore(group_id="test-group", group_key=group_key, display_name="Test"),
+        core=GroupCore(group_id="test-group", group_key="saureus", display_name="Test"),
+        allowed_columns=GroupAllowed(column_ids=["sample_id", "pvl", "mrsa"]),
     )
     columns = await build_column_overrides(group, MANIFEST)
-    assert [column.id for column in columns if column.id in ("pvl", "mrsa")] == expected
+    assert [column.id for column in columns] == ["sample_id"]
 
-    group.allowed_columns.column_ids = ["sample_id", "pvl"]
     group.presets.items.append(
         GroupPreset(
             preset_id="default",
             label="Default",
-            overrides=[ColumnOverride(id="pvl", visible=False)],
+            overrides=[
+                ColumnOverride(id="pvl", visible=True),
+                ColumnOverride(id="mrsa", visible=True),
+            ],
         )
     )
-    columns = await build_column_overrides(group, MANIFEST, include_invisible=True)
-    assert [column.id for column in columns] == ["sample_id", "pvl"]
-    assert columns[-1].visible is False
+    columns = await build_column_overrides(group, MANIFEST, preset="default")
+    assert [column.id for column in columns] == ["sample_id", "pvl", "mrsa"]
