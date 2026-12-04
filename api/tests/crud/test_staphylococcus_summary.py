@@ -11,9 +11,14 @@ from bonsai_api.crud.staphylococcus import STAPHYLOCOCCUS_SUMMARY_KEY, summarize
 from pymongo import AsyncMongoClient
 
 
-def report(analysis_type, *symbols, status="parsed", summarized=True):
+CURRENT_RUN = "example-run"
+PREVIOUS_RUN = "previous-run"
+
+
+def report(analysis_type, *symbols, status="parsed", summarized=True, run_id=CURRENT_RUN):
     entry = {
         "analysis_type": analysis_type,
+        "pipeline_run_id": run_id,
         "status": status,
         "summary": {},
     }
@@ -24,21 +29,39 @@ def report(analysis_type, *symbols, status="parsed", summarized=True):
     return entry
 
 
-def sample(sample_id, reports, assay="saureus", species="Staphylococcus aureus"):
+def bracken_report(*predictions, run_id=CURRENT_RUN):
+    return {
+        "software": "bracken",
+        "status": "parsed",
+        "pipeline_run_id": run_id,
+        "result": [
+            {"scientific_name": species, "fraction_total_reads": fraction}
+            for species, fraction in predictions
+        ],
+    }
+
+
+def sample(
+    sample_id, reports, assay="saureus", species="Staphylococcus aureus", bracken_reports=None
+):
     return {
         "sample_id": sample_id,
         "element_type_result": reports,
-        "species_prediction": [
-            {"software": "bracken", "result": [{"scientific_name": species}]}
+        "species_prediction": (
+            bracken_reports if bracken_reports is not None else [bracken_report((species, 1.0))]
+        ),
+        "last_pipeline_run_id": CURRENT_RUN,
+        "pipeline_runs": [
+            {"pipeline_run_id": run_id, "assay": assay}
+            for run_id in (PREVIOUS_RUN, CURRENT_RUN)
         ],
-        "last_pipeline_run_id": "example-run",
-        "pipeline_runs": [{"pipeline_run_id": "example-run", "assay": assay}],
         "tags": [{"label": "MSSA"}],
     }
 
 
 @pytest.mark.asyncio
-async def test_sample_columns_use_saved_summaries_and_distinguish_missing_results():
+@pytest.mark.parametrize("extra_fields", [[], ["bracken_scientific_name"]])
+async def test_sample_columns_use_current_run_evidence_and_rank_bracken(extra_fields):
     uri = os.environ.get("BONSAI_TEST_MONGODB_URI")
     if not uri:
         pytest.skip("Set BONSAI_TEST_MONGODB_URI for MongoDB checks")
@@ -79,9 +102,55 @@ async def test_sample_columns_use_saved_summaries_and_distinguish_missing_result
                         species="Staphylococcus epidermidis",
                     ),
                     sample("example-other-assay", [report("amr", "mecA")], assay="ecoli"),
+                    sample(
+                        "example-rerun-with-negative-reports",
+                        [
+                            report("virulence", "lukS-PV", "lukF-PV", run_id=PREVIOUS_RUN),
+                            report("amr", "mecA", run_id=PREVIOUS_RUN),
+                            report("virulence", status="empty"),
+                            report("amr", status="empty"),
+                        ],
+                    ),
+                    sample(
+                        "example-rerun-without-marker-reports",
+                        [
+                            report("virulence", "lukS-PV", "lukF-PV", run_id=PREVIOUS_RUN),
+                            report("amr", "mecA", run_id=PREVIOUS_RUN),
+                        ],
+                    ),
+                    sample(
+                        "example-rerun-without-bracken",
+                        [report("virulence", "lukS-PV"), report("amr", "mecA")],
+                        bracken_reports=[
+                            bracken_report(("Staphylococcus aureus", 1.0), run_id=PREVIOUS_RUN)
+                        ],
+                    ),
+                    sample(
+                        "example-dominant-aureus",
+                        [report("virulence", "lukS-PV"), report("amr", "mecA")],
+                        bracken_reports=[
+                            bracken_report(("Staphylococcus epidermidis", 1.0), run_id=PREVIOUS_RUN),
+                            bracken_report(
+                                ("Staphylococcus epidermidis", 0.1),
+                                ("Staphylococcus aureus", 0.9),
+                            ),
+                        ],
+                    ),
+                    sample(
+                        "example-minor-aureus",
+                        [report("virulence", "lukS-PV"), report("amr", "mecA")],
+                        bracken_reports=[
+                            bracken_report(
+                                ("Staphylococcus aureus", 0.1),
+                                ("Staphylococcus epidermidis", 0.9),
+                            )
+                        ],
+                    ),
                 ]
             )
-            pipeline = compile_summary_pipeline(db, MANIFEST, ["sample_id", "pvl", "mrsa"])
+            pipeline = compile_summary_pipeline(
+                db, MANIFEST, ["sample_id", "pvl", "mrsa", *extra_fields]
+            )
             cursor = await collection.aggregate(pipeline)
             calls = {row["sample_id"]: (row["pvl"], row["mrsa"]) async for row in cursor}
             assert calls == {
@@ -91,6 +160,11 @@ async def test_sample_columns_use_saved_summaries_and_distinguish_missing_result
                 "example-without-summary": ("-", "-"),
                 "example-other-species": ("-", "-"),
                 "example-other-assay": ("-", "-"),
+                "example-rerun-with-negative-reports": ("PVL neg", "MSSA"),
+                "example-rerun-without-marker-reports": ("-", "-"),
+                "example-rerun-without-bracken": ("-", "-"),
+                "example-dominant-aureus": ("LukS Pos", "MRSA"),
+                "example-minor-aureus": ("-", "-"),
             }
         finally:
             await client.drop_database(database.name)
