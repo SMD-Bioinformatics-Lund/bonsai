@@ -22,7 +22,7 @@ from bonsai_libs.parse.models.enums import AnalysisType, ResultStatus
 
 @pytest.mark.parametrize("force", [False, True])
 @pytest.mark.parametrize(
-    "software,results",
+    "software,results,summaries",
     [
         (
             "virulencefinder",
@@ -38,17 +38,30 @@ from bonsai_libs.parse.models.enums import AnalysisType, ResultStatus
                     ]
                 )
             },
+            {},
         ),
         (
             "serotypefinder",
             {"o_type": {"sequence_name": "O157"}, "h_type": {"sequence_name": "H7"}},
+            {},
         ),
-        ("virulencefinder", {"stx": None}),
-        ("mlst", {"mlst": {"sequence_type": 11}}),
+        ("virulencefinder", {"stx": None}, {}),
+        ("mlst", {"mlst": {"sequence_type": 11}}, {}),
+        (
+            "amrfinder",
+            {
+                "amr": {"genes": [{"gene_symbol": "mecC"}]},
+                "virulence": {"genes": [{"gene_symbol": "lukS-PV"}, {"gene_symbol": None}]},
+            },
+            {
+                "amr": {"staphylococcus": {"mec_detected": True}},
+                "virulence": {"staphylococcus": {"luk_s_detected": True, "luk_f_detected": False}},
+            },
+        ),
     ],
 )
 def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
-    monkeypatch, force, software, results
+    monkeypatch, force, software, results, summaries
 ):
     output = ParserOutput(
         software=software,
@@ -99,7 +112,7 @@ def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
     assert upsert.await_count == len(results)
     for call in upsert.await_args_list:
         item = call.kwargs["item"]
-        assert item["summary"] == {}
+        assert item["summary"] == summaries.get(item["analysis_type"], {})
         assert item.get("result") == expected[item["analysis_type"]]
         if item["analysis_type"] == "stx" and item.get("result"):
             loaded = AnalysisViewEntryOut.model_validate(item)

@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import Field
 
+from .staphylococcus import staphylococcus_summary_expression
 from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
 
 BuilderSpec = Annotated[BuilderArgs | LookupSpec, Field(discriminator="kind")]
@@ -136,6 +137,18 @@ MANIFEST = Manifest(
             label="Bracken",
             path="$bracken.scientific_name",
             default_visible=True,
+        ),
+        ColumnFull(
+            id="pvl",
+            label="PVL",
+            requires=["bracken"],
+            path=staphylococcus_summary_expression("virulence"),
+        ),
+        ColumnFull(
+            id="mrsa",
+            label="MRSA/MSSA",
+            requires=["bracken"],
+            path=staphylococcus_summary_expression("amr"),
         ),
         ColumnFull(id="quast_n50", requires=["quast"], label="N50", path="$quast.n50", type="number"),
         ColumnFull(

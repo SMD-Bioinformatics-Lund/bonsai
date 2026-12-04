@@ -2,6 +2,7 @@
 
 import pytest
 from bonsai_api.crud.builder.summary_manifest import MANIFEST
+from bonsai_api.crud.builder.types import ManifestOutput
 from bonsai_api.models.group import (
     ColumnOverride,
     GroupAllowed,
@@ -10,6 +11,14 @@ from bonsai_api.models.group import (
     GroupRecordDb,
 )
 from bonsai_api.services.group_service import build_column_overrides
+
+
+def test_staphylococcus_columns_are_optional_in_the_manifest():
+    public = ManifestOutput.from_internals(MANIFEST).model_dump(mode="json", exclude_none=True)
+    columns = {column["id"]: column for column in public["columns"]}
+
+    assert columns["pvl"]["default_visible"] is False
+    assert columns["mrsa"]["default_visible"] is False
 
 
 @pytest.mark.asyncio
@@ -53,3 +62,26 @@ async def test_explicit_preset_visibility_takes_precedence():
     columns = await build_column_overrides(group, MANIFEST, preset="default")
     assert [column.id for column in columns] == ["sample_id", "quast_n50"]
     assert columns[-1].visible is True
+
+
+@pytest.mark.asyncio
+async def test_group_preset_can_show_staphylococcus_columns():
+    group = GroupRecordDb(
+        core=GroupCore(group_id="test-group", group_key="saureus", display_name="Test"),
+        allowed_columns=GroupAllowed(column_ids=["sample_id", "pvl", "mrsa"]),
+    )
+    columns = await build_column_overrides(group, MANIFEST)
+    assert [column.id for column in columns] == ["sample_id"]
+
+    group.presets.items.append(
+        GroupPreset(
+            preset_id="default",
+            label="Default",
+            overrides=[
+                ColumnOverride(id="pvl", visible=True),
+                ColumnOverride(id="mrsa", visible=True),
+            ],
+        )
+    )
+    columns = await build_column_overrides(group, MANIFEST, preset="default")
+    assert [column.id for column in columns] == ["sample_id", "pvl", "mrsa"]
