@@ -40,7 +40,7 @@
 
 ### Fixed
 
-- Show at most two decimal places in group table metrics such as Cov > 10 and Cov > 30. [#703](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/703)
+- Show at most two decimal places in group table metrics such as Cov > 10 and Cov > 30. Global search matches displayed and original values, and SearchBuilder shows and compares metrics at full precision. [#703](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/703)
 - Speed up row selection in large sample tables by redrawing only while "Show only selected" is active. [#702](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/702)
 - Show ShigaTyper predictions, ipaB results, and notes on sample pages while retaining the legacy ShigaPass card. [#696](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/696)
 - Accept Gambitcore uploads with missing scientific names, assembly QC flags, or core metrics when an assessment is skipped. [#692](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/692)

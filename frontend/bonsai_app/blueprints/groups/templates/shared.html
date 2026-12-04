@@ -123,14 +123,15 @@
                             data-filterable="{{ column.filterable | lower }}"
                             data-visible="{{ column.visible | lower }}"
                             {% if column.renderer == "number_renderer" %}
-                                {% set original_value = loop.index0 ~ ".@data-order" %}
+                                {% set original_value_path = loop.index0 ~ ".@data-order" %}
                                 data-data='{{ {
                                     "_": loop.index0 ~ ".display",
-                                    "type": original_value,
-                                    "sort": original_value,
-                                    "filter": original_value,
-                                    "export": original_value,
+                                    "type": original_value_path,
+                                    "sort": original_value_path,
+                                    "filter": loop.index0 ~ ".@data-search",
+                                    "export": original_value_path,
                                 } | tojson }}'
+                                data-search-builder='{"orthogonal": "sort"}'
                             {% endif %}
                             >
                             {{ column.label }}

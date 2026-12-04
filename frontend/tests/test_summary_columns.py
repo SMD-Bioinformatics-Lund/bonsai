@@ -1,5 +1,6 @@
 """Column relevance is based on sample values rather than rendered placeholders."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -39,6 +40,24 @@ def test_group_number_cell_limits_display_precision(app, value, display, origina
 
     assert cell.get_text(strip=True) == display
     assert cell["data-order"] == original
+    expected_search = original if display == original else f"{original} {display}"
+    assert cell["data-search"] == expected_search
+
+
+def test_group_number_column_uses_original_values_in_search_builder(app):
+    template = app.jinja_env.from_string(
+        '{% from "shared.html" import sample_table %}{{ sample_table(table_data) }}'
+    )
+    table_data = format_tablular_data(
+        [{"sample_id": "sample-1", "coverage": 91.987}],
+        [{"id": "coverage", "label": "Coverage", "type": "number", "sortable": True}],
+    )
+    header = BeautifulSoup(template.render(table_data=table_data), "html.parser").find("th")
+    sources = json.loads(header["data-data"])
+
+    assert sources["filter"] == "0.@data-search"
+    assert sources["sort"] == "0.@data-order"
+    assert json.loads(header["data-search-builder"])["orthogonal"] == "sort"
 
 
 def test_group_filters_keep_populated_columns_without_changing_layout():
