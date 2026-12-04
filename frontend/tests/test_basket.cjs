@@ -57,11 +57,14 @@ async function setup(savedIds = [], { deferSchemes = false } = {}) {
   const clusterLink = clusterLinks.mlst;
   const schemeRequests = [];
   const requests = [], clusters = [], selectionCallbacks = [];
+  const draws = [];
   let failedIds = [];
   let selected = [];
+  let selectedOnly = false;
   const table = {
     rows: () => ({ ids: () => ({ toArray: () => selected }), count: () => selected.length }),
-    draw() {},
+    search: { fixed: name => name === "dt-select" && selectedOnly },
+    draw: resetPaging => draws.push(resetPaging),
     columns: { adjust() {} },
     on: (_events, callback) => selectionCallbacks.push(callback),
   };
@@ -114,7 +117,7 @@ async function setup(savedIds = [], { deferSchemes = false } = {}) {
   await view.initGroupView(null, "", "", "");
   const component = elements["basket-content"].children[0];
   return {
-    requests, clusters, component, clusterButton, clusterLinks, schemeRequests,
+    requests, clusters, component, clusterButton, clusterLinks, schemeRequests, draws,
     saved: () => JSON.parse(storage.get("basket_content")),
     count: () => Number(elements["basket-counter-container"].children[0].counter.textContent),
     cards: () => (component.children.find(child => child.className === "basket-samples")?.children ?? []).flatMap(card => {
@@ -129,6 +132,7 @@ async function setup(savedIds = [], { deferSchemes = false } = {}) {
     removeQc: () => elements["remove-failed-qc-from-basket-btn"].onclick(),
     qcCards: () => (component.children.find(child => child.className === "basket-samples")?.children ?? []).filter(child => child.className?.includes("border-danger")),
     setFailed: ids => { failedIds = ids; },
+    enableSelectedOnly() { selectedOnly = true; },
     select(sampleIds) { selected = sampleIds; selectionCallbacks.forEach(callback => callback()); },
     add: () => elements["add-to-basket-btn"].onclick(),
     clear: () => elements["clear-basket-btn"].onclick(),
@@ -146,6 +150,22 @@ async function setup(savedIds = [], { deferSchemes = false } = {}) {
     },
   };
 }
+
+test("sample selection redraws the table only when showing selected rows", async () => {
+  const h = await setup();
+  const addButton = h.elements["add-to-basket-btn"];
+
+  h.select(["sample-a"]);
+  assert.equal(addButton.disabled, false);
+  h.select([]);
+  assert.equal(addButton.disabled, true);
+  assert.deepEqual(h.draws, []);
+
+  h.enableSelectedOnly();
+  h.select(["sample-a"]);
+  h.select([]);
+  assert.deepEqual(h.draws, [false, false]);
+});
 
 test("mixed missing IDs are removed from storage and count before clustering", async () => {
   const valid = Array.from({ length: 16 }, (_, i) => `valid-${i}`);
