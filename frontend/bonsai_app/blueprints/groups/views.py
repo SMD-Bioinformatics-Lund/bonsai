@@ -80,12 +80,24 @@ groups_bp = Blueprint(
 )
 
 
-def _get_group_table_columns(client: Any, group_id: str) -> list[dict[str, Any]]:
+def _get_group_table_columns(
+    client: Any, group_info: Any, group_id: str
+) -> list[dict[str, Any]]:
     """Resolve the effective column configuration for a group table."""
-    columns = client.get_valid_group_columns(group_id=group_id, include_invisible=True)
-    return [
-        column.model_dump(mode="json") for column in columns if column.visible or not column.locked
-    ]
+    if group_info.table_columns or group_info.group_key in ("saureus", "staphylococcus"):
+        columns = client.get_valid_group_columns(group_id=group_id, include_invisible=True)
+        # Honor locked hidden columns and allow temporary toggles for visible columns.
+        return [
+            column.model_dump(mode="json")
+            for column in columns
+            if column.visible or not column.locked
+        ]
+
+    column_info = client.get_valid_summary_columns()
+    columns = column_info.get("columns")
+    if not isinstance(columns, list) or not columns:
+        raise ValueError("Summary column configuration did not contain any columns")
+    return [column for column in columns if column["id"] not in ("pvl", "mrsa")]
 
 
 def _api_error_status(error: ApiError) -> int:
@@ -280,7 +292,7 @@ def group(group_id: str) -> str:
     try:
         columns = (
             get_qc_table_columns(client) if display_qc
-            else _get_group_table_columns(client, group_id)
+            else _get_group_table_columns(client, group_info, group_id)
         )
     except ApiError as error:
         LOG.exception("Unable to load column configuration for group %s", group_id)
@@ -296,20 +308,21 @@ def group(group_id: str) -> str:
         )
 
     try:
-        fields = [column["id"] for column in columns]
-        fields = list(dict.fromkeys([*fields, "sample_id", "created_at"]))
-        response = client.request_json(
-            "POST", "samples/summary",
-            json={
-                "group_id": group_id,
-                "fields": fields,
-                "sort": "-created_at",
-                "limit": 0,
-                "offset": 0,
-            },
-            expected_status=(200,),
-        )
-        samples_info = response.data or {}
+        if display_qc:
+            response = client.request_json(
+                "POST", "samples/summary",
+                json={
+                    "group_id": group_id,
+                    "fields": [column["id"] for column in columns],
+                    "sort": "-created_at",
+                    "limit": 0,
+                    "offset": 0,
+                },
+                expected_status=(200,),
+            )
+            samples_info = response.data or {}
+        else:
+            samples_info = client.get_sample_summaries(group_id=group_id, limit=None)
     except ApiError as error:
         LOG.exception("Unable to load samples for group %s", group_id)
         abort(_api_error_status(error), description=f"Unable to load group {group_id}")
