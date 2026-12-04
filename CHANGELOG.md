@@ -2,7 +2,7 @@
 
 ### Added
 
-- Add PVL and MRSA/MSSA columns for the Staphylococcus groups, with summaries saved on upload and a backfill for existing results. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Add PVL and MRSA/MSSA columns for the Staphylococcus groups, with summaries saved on upload. [#704](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/704)
 - Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)

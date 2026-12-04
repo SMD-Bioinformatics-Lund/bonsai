@@ -22,23 +22,6 @@ Bonsai, execute the CLI commands in the container.
    # normal command
    $ bonsai_api index
 
-Backfill PVL and MRSA/MSSA
--------------------------
-
-The ``PVL`` and ``MRSA/MSSA`` columns use summaries saved when analysis results are
-uploaded. For existing ``saureus`` and ``staphylococcus`` samples, the backfill
-calculates these summaries from stored AMR and virulence results. Run the dry
-run to count eligible samples, then run the command in the API container.
-
-.. code-block:: bash
-
-   bonsai-api backfill-staphylococcus-summaries --dry-run
-   bonsai-api backfill-staphylococcus-summaries
-
-The command fills missing summaries and can be run again. Samples with missing
-analysis results show a dash. If a group has a custom column list, enable
-``PVL`` and ``MRSA/MSSA`` in the group editor.
-
 Check sample integrity
 ----------------------
 
