@@ -66,7 +66,7 @@ def test_group_table_includes_columns_available_to_toggle(visible, locked, inclu
         SimpleNamespace(**column, model_dump=lambda **_: column),
     ]
 
-    columns = _get_group_table_columns(api, SimpleNamespace(table_columns=["quast_n50"]), "group-1")
+    columns = _get_group_table_columns(api, "group-1")
 
     api.get_valid_group_columns.assert_called_once_with(group_id="group-1", include_invisible=True)
     assert columns == ([column] if included else [])

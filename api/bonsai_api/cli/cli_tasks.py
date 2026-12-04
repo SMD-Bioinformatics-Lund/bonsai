@@ -9,6 +9,7 @@ from bonsai_libs.api_client.audit_log import AuditLogClient
 from bonsai_libs.api_client.audit_log.models import Actor, SourceType
 from bonsai_api.config import settings
 from bonsai_api.crud.sample import get_samples_full
+from bonsai_api.crud.staphylococcus import backfill_staphylococcus_summaries
 from bonsai_api.crud.tags import compute_phenotype_tags
 from bonsai_api.services.user_service import create_user_service
 from bonsai_api.db import verify
@@ -112,6 +113,12 @@ async def run_migrate_database(backup_path: Path | None = None) -> None:
     async with get_db_connection() as db:
         for mig_func in migration_functions:
             await mig_func(db, backup_path)
+
+
+async def run_backfill_staphylococcus_summaries(*, dry_run: bool) -> dict[str, int]:
+    """Calculate missing Staphylococcus evidence flags using existing results."""
+    async with get_db_connection() as db:
+        return await backfill_staphylococcus_summaries(db, dry_run=dry_run)
 
 
 async def run_lims_export(

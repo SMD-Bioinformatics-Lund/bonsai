@@ -122,3 +122,56 @@ def test_empty_overview_still_renders_headers(overview_client):
 
 def test_overview_requires_login(app):
     assert app.test_client().get("/groups").status_code == 302
+
+
+def test_group_requests_and_renders_staphylococcus_columns(overview_client):
+    client, api, api_response, sample = overview_client
+    api.get_group = Mock(
+        return_value=SimpleNamespace(
+            display_name="Staphylococcus",
+            table_columns=[],
+            description=None,
+            modified_at=sample["created_at"],
+        )
+    )
+    columns = [
+        {
+            "id": column_id,
+            "label": label,
+            "type": "string",
+            "sortable": True,
+            "visible": True,
+        }
+        for column_id, label in [
+            ("sample_name", "Name"),
+            ("pvl", "PVL"),
+            ("mrsa", "MRSA/MSSA"),
+        ]
+    ]
+    api.get_valid_group_columns = Mock(
+        return_value=[
+            SimpleNamespace(visible=True, locked=False, model_dump=Mock(return_value=column))
+            for column in columns
+        ]
+    )
+    api_response.data = {"data": [{**sample, "pvl": "PVL pos", "mrsa": "MRSA"}]}
+
+    response = client.get("/groups/group-1")
+
+    assert response.status_code == 200
+    api.request_json.assert_called_once_with(
+        "POST", "samples/summary",
+        json={
+            "group_id": "group-1",
+            "fields": ["sample_name", "pvl", "mrsa", "sample_id", "created_at"],
+            "sort": "-created_at",
+            "limit": 0,
+            "offset": 0,
+        },
+        expected_status=(200,),
+    )
+    table = sample_table_html(response)
+    assert 'data-column-id="pvl"' in table
+    assert 'data-column-id="mrsa"' in table
+    assert "PVL pos" in table
+    assert "MRSA" in table

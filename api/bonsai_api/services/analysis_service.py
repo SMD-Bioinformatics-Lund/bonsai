@@ -19,6 +19,7 @@ from bonsai_libs.api_client.audit_log.models import Subject, SourceType
 from bonsai_libs.api_client.audit_log import AuditLogClient, EventCreate
 from bonsai_api.crud.analysis import analysis_exists, create_analysis, get_analysis
 from bonsai_api.crud.sample import sample_exists, upsert_analysis_results
+from bonsai_api.crud.staphylococcus import STAPHYLOCOCCUS_SUMMARY_KEY, summarize_staphylococcus
 from bonsai_api.dependencies import ApiRequestContext
 from bonsai_api.exceptions import (
     AnalysisExistsError,
@@ -277,12 +278,14 @@ async def ingest_analysis_service(
                 result=env.value,
                 summary={},
             )
-            field_name = group_for(atype)
+            item = result_view.model_dump(exclude_none=True)
+            if evidence := summarize_staphylococcus(item):
+                item["summary"][STAPHYLOCOCCUS_SUMMARY_KEY] = evidence
             await upsert_analysis_results(
                 db,
                 sample_id=sample_id,
-                field_name=field_name,
-                item=result_view.model_dump(exclude_none=True),
+                field_name=group_for(atype),
+                item=item,
                 session=txn,
             )
 

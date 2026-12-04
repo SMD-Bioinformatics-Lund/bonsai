@@ -19,6 +19,7 @@ from bonsai_api.crud.group import (
     upsert_preset_doc,
 )
 from bonsai_api.crud.group import get_group as get_group_crud
+from bonsai_api.crud.staphylococcus import STAPHYLOCOCCUS_ASSAYS, STAPHYLOCOCCUS_COLUMNS
 from bonsai_api.crud.user import user_exists
 from bonsai_api.crud.utils import audit_event_context, managed_transaction
 from bonsai_api.db import Database
@@ -379,22 +380,24 @@ async def build_column_overrides(
         if group_preset := group_obj.presets.get(preset):
             override_idx = {col.id: col for col in group_preset.overrides}
 
+    allowed_ids = group_obj.allowed_columns.column_ids
+    staphylococcus_group = group_obj.core.group_key in STAPHYLOCOCCUS_ASSAYS
     result: list[ColumnOut] = []
     for default_order, man_col in enumerate(manifest.columns, start=1):
-        # only include allowed columns if allowed columns have been set.
-        if len(group_obj.allowed_columns.column_ids) > 0:
-            if man_col.id not in group_obj.allowed_columns.column_ids:
-                continue
+        staphylococcus_column = man_col.id in STAPHYLOCOCCUS_COLUMNS
+        if allowed_ids and man_col.id not in allowed_ids:
+            continue
+        if not allowed_ids and staphylococcus_column and not staphylococcus_group:
+            continue
 
         ov: ColumnOverride | None = override_idx.get(man_col.id)
 
         # Mutate with override if available
         label = man_col.label if not (ov and ov.label is not None) else ov.label
-        visible = (
-            man_col.default_visible
-            if not (ov and ov.visible is not None)
-            else ov.visible
+        default_visible = man_col.default_visible or (
+            staphylococcus_group and staphylococcus_column
         )
+        visible = ov.visible if ov and ov.visible is not None else default_visible
         sortable = (
             man_col.sortable if not (ov and ov.sortable is not None) else ov.sortable
         )
@@ -412,7 +415,7 @@ async def build_column_overrides(
         if ov:
             if ov.label is not None and ov.label != man_col.label:
                 overridden_fields.append("label")
-            if ov.visible is not None and ov.visible != man_col.default_visible:
+            if ov.visible is not None and ov.visible != default_visible:
                 overridden_fields.append("visible")
             if ov.sortable is not None and ov.sortable != man_col.sortable:
                 overridden_fields.append("sortable")
@@ -428,7 +431,7 @@ async def build_column_overrides(
                 id=man_col.id,
                 type=man_col.type,
                 source=man_col.source,
-                default_visible=man_col.default_visible,
+                default_visible=default_visible,
                 filterable=man_col.filterable,
                 sortable=sortable,
                 visible=visible,

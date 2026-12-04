@@ -19,6 +19,7 @@ from bonsai_api.models.user import UserInputCreate
 from pymongo.errors import DuplicateKeyError
 
 from .cli_tasks import (
+    run_backfill_staphylococcus_summaries,
     run_check_paths,
     run_create_group,
     run_create_index,
@@ -39,6 +40,21 @@ LOG = getLogger(__name__)
 @click.pass_context
 def cli(_ctx: click.Context):
     """Bonsai api server"""
+
+
+@cli.command()
+@click.option("--dry-run", is_flag=True, help="Count samples that would be updated.")
+def backfill_staphylococcus_summaries(dry_run: bool):
+    """Fill the PVL and MRSA/MSSA columns from saved analysis results."""
+    counts = run_async(run_backfill_staphylococcus_summaries(dry_run=dry_run))
+    if dry_run:
+        click.echo(f"{counts['pending']} samples would be updated.")
+    else:
+        click.echo(f"Updated {counts['updated']} samples.")
+        if counts["conflicts"]:
+            raise click.ClickException(
+                f"{counts['conflicts']} samples changed concurrently. Run the command again."
+            )
 
 
 cli.add_command(doctor)
