@@ -3,7 +3,6 @@
 from typing import Any
 
 STAPHYLOCOCCUS_ASSAYS = ("saureus", "staphylococcus")
-STAPHYLOCOCCUS_COLUMNS = ("pvl", "mrsa")
 STAPHYLOCOCCUS_SUMMARY_KEY = "staphylococcus"
 ANALYSIS_TYPES = ("amr", "virulence")
 

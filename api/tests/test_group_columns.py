@@ -2,6 +2,7 @@
 
 import pytest
 from bonsai_api.crud.builder.summary_manifest import MANIFEST
+from bonsai_api.crud.builder.types import ManifestOutput
 from bonsai_api.models.group import (
     ColumnOverride,
     GroupAllowed,
@@ -10,6 +11,16 @@ from bonsai_api.models.group import (
     GroupRecordDb,
 )
 from bonsai_api.services.group_service import build_column_overrides
+
+
+def test_manifest_exposes_group_specific_defaults():
+    public = ManifestOutput.from_internals(MANIFEST).model_dump(mode="json", exclude_none=True)
+    columns = {column["id"]: column for column in public["columns"]}
+
+    assert columns["pvl"]["default_group_keys"] == ["saureus", "staphylococcus"]
+    assert columns["mrsa"]["default_group_keys"] == ["saureus", "staphylococcus"]
+    assert "default_group_keys" not in columns["stx"]
+    assert "default_group_keys" not in columns["oh"]
 
 
 @pytest.mark.asyncio

@@ -75,6 +75,9 @@ class ColumnBase(BaseModel):
     label: str = Field(..., description="Display name")
     source: DataSource = DataSource.STATIC
     default_visible: bool = False
+    default_group_keys: tuple[str, ...] | None = Field(
+        default=None, description="Groups where this column is included and visible by default."
+    )
     filterable: bool = True
     sortable: bool = True
 
@@ -153,6 +156,7 @@ class ManifestOutput(BaseModel):
                 source=col.source,
                 type=col.type,
                 default_visible=col.default_visible,
+                default_group_keys=col.default_group_keys,
                 filterable=col.filterable,
                 sortable=col.sortable,
             )

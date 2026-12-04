@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import Field
 
+from ..staphylococcus import STAPHYLOCOCCUS_ASSAYS
 from .staphylococcus import staphylococcus_summary_expression
 from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
 
@@ -141,12 +142,14 @@ MANIFEST = Manifest(
         ColumnFull(
             id="pvl",
             label="PVL",
+            default_group_keys=STAPHYLOCOCCUS_ASSAYS,
             requires=["bracken"],
             path=staphylococcus_summary_expression("virulence"),
         ),
         ColumnFull(
             id="mrsa",
             label="MRSA/MSSA",
+            default_group_keys=STAPHYLOCOCCUS_ASSAYS,
             requires=["bracken"],
             path=staphylococcus_summary_expression("amr"),
         ),

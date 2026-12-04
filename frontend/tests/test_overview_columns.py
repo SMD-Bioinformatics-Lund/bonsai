@@ -156,6 +156,11 @@ def test_group_requests_and_renders_staphylococcus_columns(overview_client, grou
             for column in columns
         ]
     )
+    api.get_valid_summary_columns.return_value["columns"].extend(
+        {**column, "default_group_keys": ["saureus", "staphylococcus"]}
+        for column in columns
+        if column["id"] in ("pvl", "mrsa")
+    )
     api_response.data = {"data": [{**sample, "pvl": "PVL pos", "mrsa": "MRSA"}]}
     api.get_sample_summaries.return_value = api_response.data
 

@@ -84,20 +84,26 @@ def _get_group_table_columns(
     client: Any, group_info: Any, group_id: str
 ) -> list[dict[str, Any]]:
     """Resolve the effective column configuration for a group table."""
-    if group_info.table_columns or group_info.group_key in ("saureus", "staphylococcus"):
-        columns = client.get_valid_group_columns(group_id=group_id, include_invisible=True)
-        # Honor locked hidden columns and allow temporary toggles for visible columns.
-        return [
-            column.model_dump(mode="json")
-            for column in columns
-            if column.visible or not column.locked
-        ]
+    if not group_info.table_columns:
+        column_info = client.get_valid_summary_columns()
+        columns = column_info.get("columns")
+        if not isinstance(columns, list) or not columns:
+            raise ValueError("Summary column configuration did not contain any columns")
 
-    column_info = client.get_valid_summary_columns()
-    columns = column_info.get("columns")
-    if not isinstance(columns, list) or not columns:
-        raise ValueError("Summary column configuration did not contain any columns")
-    return [column for column in columns if column["id"] not in ("pvl", "mrsa")]
+        has_group_defaults = any(
+            group_info.group_key in (column.get("default_group_keys") or ())
+            for column in columns
+        )
+        if not has_group_defaults:
+            return [column for column in columns if not column.get("default_group_keys")]
+
+    columns = client.get_valid_group_columns(group_id=group_id, include_invisible=True)
+    # Honor locked hidden columns and allow temporary toggles for visible columns.
+    return [
+        column.model_dump(mode="json")
+        for column in columns
+        if column.visible or not column.locked
+    ]
 
 
 def _api_error_status(error: ApiError) -> int:

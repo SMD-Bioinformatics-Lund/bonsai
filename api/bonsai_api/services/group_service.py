@@ -19,7 +19,6 @@ from bonsai_api.crud.group import (
     upsert_preset_doc,
 )
 from bonsai_api.crud.group import get_group as get_group_crud
-from bonsai_api.crud.staphylococcus import STAPHYLOCOCCUS_ASSAYS, STAPHYLOCOCCUS_COLUMNS
 from bonsai_api.crud.user import user_exists
 from bonsai_api.crud.utils import audit_event_context, managed_transaction
 from bonsai_api.db import Database
@@ -381,22 +380,21 @@ async def build_column_overrides(
             override_idx = {col.id: col for col in group_preset.overrides}
 
     allowed_ids = group_obj.allowed_columns.column_ids
-    staphylococcus_group = group_obj.core.group_key in STAPHYLOCOCCUS_ASSAYS
+    group_key = group_obj.core.group_key
     result: list[ColumnOut] = []
     for default_order, man_col in enumerate(manifest.columns, start=1):
-        staphylococcus_column = man_col.id in STAPHYLOCOCCUS_COLUMNS
+        group_keys = man_col.default_group_keys
+        in_default_group = group_key in (group_keys or ())
         if allowed_ids and man_col.id not in allowed_ids:
             continue
-        if not allowed_ids and staphylococcus_column and not staphylococcus_group:
+        if not allowed_ids and group_keys and not in_default_group:
             continue
 
         ov: ColumnOverride | None = override_idx.get(man_col.id)
 
         # Mutate with override if available
         label = man_col.label if not (ov and ov.label is not None) else ov.label
-        default_visible = man_col.default_visible or (
-            staphylococcus_group and staphylococcus_column
-        )
+        default_visible = in_default_group if group_keys else man_col.default_visible
         visible = ov.visible if ov and ov.visible is not None else default_visible
         sortable = (
             man_col.sortable if not (ov and ov.sortable is not None) else ov.sortable

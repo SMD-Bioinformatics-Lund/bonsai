@@ -75,7 +75,12 @@ def test_group_table_includes_columns_available_to_toggle(visible, locked, inclu
 def test_unconfigured_ecoli_group_uses_manifest_defaults():
     api = Mock()
     api.get_valid_summary_columns.return_value = {
-        "columns": [{"id": name} for name in ("stx", "oh", "pvl", "mrsa")]
+        "columns": [
+            {"id": "stx"},
+            {"id": "oh"},
+            {"id": "pvl", "default_group_keys": ["saureus", "staphylococcus"]},
+            {"id": "mrsa", "default_group_keys": ["saureus", "staphylococcus"]},
+        ]
     }
 
     columns = _get_group_table_columns(
