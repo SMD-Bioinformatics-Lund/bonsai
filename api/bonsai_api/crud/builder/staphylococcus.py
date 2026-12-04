@@ -7,6 +7,83 @@ from bonsai_api.models.tags import ResistanceTag, VirulenceTag
 from ..staphylococcus import STAPHYLOCOCCUS_ASSAYS, STAPHYLOCOCCUS_SUMMARY_KEY
 
 
+SELECTED_RUN_ID = "$latest_pipeline_run.pipeline_run_id"
+
+
+def staphylococcus_bracken_species_expression() -> dict[str, Any]:
+    """Find the most abundant species in the selected run's Bracken report."""
+    bracken_reports = {
+        "$filter": {
+            "input": {
+                "$cond": [
+                    {"$isArray": "$species_prediction"},
+                    "$species_prediction",
+                    ["$species_prediction"],
+                ]
+            },
+            "as": "report",
+            "cond": {
+                "$and": [
+                    {"$eq": ["$$report.software", "bracken"]},
+                    {"$eq": ["$$report.pipeline_run_id", SELECTED_RUN_ID]},
+                    {"$eq": [{"$ifNull": ["$$report.status", "parsed"]}, "parsed"]},
+                    {"$isArray": "$$report.result"},
+                ]
+            },
+        }
+    }
+    top_prediction = {
+        "$reduce": {
+            "input": {"$ifNull": ["$$bracken.result", []]},
+            "initialValue": None,
+            "in": {
+                "$cond": [
+                    {
+                        "$and": [
+                            {"$isNumber": "$$this.fraction_total_reads"},
+                            {
+                                "$or": [
+                                    {"$eq": ["$$value", None]},
+                                    {
+                                        "$gt": [
+                                            "$$this.fraction_total_reads",
+                                            "$$value.fraction_total_reads",
+                                        ]
+                                    },
+                                ]
+                            },
+                        ]
+                    },
+                    "$$this",
+                    "$$value",
+                ]
+            },
+        }
+    }
+    return {
+        "$cond": [
+            {
+                "$and": [
+                    {"$in": ["$latest_pipeline_run.assay", list(STAPHYLOCOCCUS_ASSAYS)]},
+                    {"$ne": [{"$ifNull": [SELECTED_RUN_ID, ""]}, ""]},
+                ]
+            },
+            {
+                "$let": {
+                    "vars": {"bracken": {"$first": bracken_reports}},
+                    "in": {
+                        "$let": {
+                            "vars": {"top_prediction": top_prediction},
+                            "in": {"$ifNull": ["$$top_prediction.scientific_name", None]},
+                        }
+                    },
+                }
+            },
+            None,
+        ]
+    }
+
+
 def staphylococcus_summary_expression(
     analysis_type: Literal["amr", "virulence"],
 ) -> dict[str, Any]:
@@ -47,6 +124,7 @@ def staphylococcus_summary_expression(
             "cond": {
                 "$and": [
                     {"$eq": ["$$report.analysis_type", analysis_type]},
+                    {"$eq": ["$$report.pipeline_run_id", SELECTED_RUN_ID]},
                     {
                         "$or": [
                             {"$eq": ["$$report.status", "empty"]},
@@ -71,12 +149,7 @@ def staphylococcus_summary_expression(
     }
     return {
         "$cond": [
-            {
-                "$and": [
-                    {"$in": ["$latest_pipeline_run.assay", list(STAPHYLOCOCCUS_ASSAYS)]},
-                    {"$eq": ["$bracken.scientific_name", "Staphylococcus aureus"]},
-                ]
-            },
+            {"$eq": ["$staphylococcus_bracken_species", "Staphylococcus aureus"]},
             {
                 "$let": {
                     "vars": {"summaries": summaries},
