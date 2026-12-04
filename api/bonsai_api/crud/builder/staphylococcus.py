@@ -1,136 +1,39 @@
-"""Render Staphylococcus column values from stored per-analysis evidence."""
+"""Project the PVL and methicillin-resistance labels used in Bonsai 2.1."""
 
+import re
 from typing import Any, Literal
 
-from bonsai_api.models.tags import ResistanceTag, VirulenceTag
-
-from ..staphylococcus import STAPHYLOCOCCUS_ASSAYS, STAPHYLOCOCCUS_SUMMARY_KEY
-
-
-SELECTED_RUN_ID = "$latest_pipeline_run.pipeline_run_id"
-
-
-def staphylococcus_bracken_species_expression() -> dict[str, Any]:
-    """Find the most abundant species in the selected run's Bracken report."""
-    bracken_reports = {
-        "$filter": {
-            "input": {
-                "$cond": [
-                    {"$isArray": "$species_prediction"},
-                    "$species_prediction",
-                    ["$species_prediction"],
-                ]
-            },
-            "as": "report",
-            "cond": {
-                "$and": [
-                    {"$eq": ["$$report.software", "bracken"]},
-                    {"$eq": ["$$report.pipeline_run_id", SELECTED_RUN_ID]},
-                    {"$eq": [{"$ifNull": ["$$report.status", "parsed"]}, "parsed"]},
-                    {"$isArray": "$$report.result"},
-                ]
-            },
-        }
-    }
-    top_prediction = {
-        "$reduce": {
-            "input": {"$ifNull": ["$$bracken.result", []]},
-            "initialValue": None,
-            "in": {
-                "$cond": [
-                    {
-                        "$and": [
-                            {"$isNumber": "$$this.fraction_total_reads"},
-                            {
-                                "$or": [
-                                    {"$eq": ["$$value", None]},
-                                    {
-                                        "$gt": [
-                                            "$$this.fraction_total_reads",
-                                            "$$value.fraction_total_reads",
-                                        ]
-                                    },
-                                ]
-                            },
-                        ]
-                    },
-                    "$$this",
-                    "$$value",
-                ]
-            },
-        }
-    }
-    return {
-        "$cond": [
-            {
-                "$and": [
-                    {"$in": ["$latest_pipeline_run.assay", list(STAPHYLOCOCCUS_ASSAYS)]},
-                    {"$ne": [{"$ifNull": [SELECTED_RUN_ID, ""]}, ""]},
-                ]
-            },
-            {
-                "$let": {
-                    "vars": {"bracken": {"$first": bracken_reports}},
-                    "in": {
-                        "$let": {
-                            "vars": {"top_prediction": top_prediction},
-                            "in": {"$ifNull": ["$$top_prediction.scientific_name", None]},
-                        }
-                    },
-                }
-            },
-            None,
-        ]
-    }
+from bonsai_api.models.tags import (
+    MRSA_GENE_PREFIXES,
+    PVL_LUKF_PREFIX,
+    PVL_LUKS_PREFIX,
+    ResistanceTag,
+    VirulenceTag,
+)
 
 
-def staphylococcus_summary_expression(
-    analysis_type: Literal["amr", "virulence"],
-) -> dict[str, Any]:
-    """Project the legacy display labels for applicable, summarized reports."""
-    if analysis_type == "amr":
-        call = {
-            "$cond": [
-                {"$in": [True, "$$summaries.mec_detected"]},
-                ResistanceTag.MRSA.value,
-                ResistanceTag.MSSA.value,
-            ]
-        }
-    else:
-        has_luk_s = {"$in": [True, "$$summaries.luk_s_detected"]}
-        has_luk_f = {"$in": [True, "$$summaries.luk_f_detected"]}
-        call = {
-            "$cond": [
-                has_luk_s,
-                {
-                    "$cond": [
-                        has_luk_f, VirulenceTag.PVL_ALL_POS.value, VirulenceTag.PVL_LUKS_POS.value
-                    ]
-                },
-                {
-                    "$cond": [
-                        has_luk_f, VirulenceTag.PVL_LUKF_POS.value, VirulenceTag.PVL_ALL_NEG.value
-                    ]
-                },
-            ]
-        }
+def _array_or_empty(path: str) -> dict[str, Any]:
+    return {"$cond": [{"$isArray": path}, path, []]}
 
+
+def _completed_gene_lists(analysis_type: str) -> dict[str, Any]:
+    """Return the gene list of each completed report in display order."""
+    status = {"$ifNull": ["$$report.status", "parsed"]}
+    report_type = {"$ifNull": ["$$report.analysis_type", {"$toLower": "$$report.type"}]}
+    empty = {"$eq": [status, "empty"]}
     reports = {
         "$filter": {
-            "input": {
-                "$cond": [{"$isArray": "$element_type_result"}, "$element_type_result", []]
-            },
+            "input": _array_or_empty("$element_type_result"),
             "as": "report",
             "cond": {
                 "$and": [
-                    {"$eq": ["$$report.analysis_type", analysis_type]},
-                    {"$eq": ["$$report.pipeline_run_id", SELECTED_RUN_ID]},
+                    {"$eq": [report_type, analysis_type]},
                     {
                         "$or": [
-                            {"$eq": ["$$report.status", "empty"]},
+                            empty,
                             {
                                 "$and": [
-                                    {"$eq": ["$$report.status", "parsed"]},
+                                    {"$eq": [status, "parsed"]},
                                     {"$isArray": "$$report.result.genes"},
                                 ]
                             },
@@ -140,33 +43,109 @@ def staphylococcus_summary_expression(
             },
         }
     }
-    summaries = {
+    return {
         "$map": {
             "input": reports,
             "as": "report",
-            "in": {"$ifNull": [f"$$report.summary.{STAPHYLOCOCCUS_SUMMARY_KEY}", None]},
+            "in": {"$cond": [empty, [], "$$report.result.genes"]},
+        }
+    }
+
+
+def _has_gene(genes: Any, *prefixes: str) -> dict[str, Any]:
+    """Match the case-sensitive prefix check used by the tag functions."""
+    pattern = "^(?:" + "|".join(re.escape(prefix) for prefix in prefixes) + ")"
+    return {
+        "$anyElementTrue": [
+            {
+                "$map": {
+                    "input": genes,
+                    "in": {
+                        "$regexMatch": {
+                            "input": {
+                                "$cond": [
+                                    {"$eq": [{"$type": "$$this.gene_symbol"}, "string"]},
+                                    "$$this.gene_symbol",
+                                    "",
+                                ]
+                            },
+                            "regex": pattern,
+                        }
+                    },
+                }
+            }
+        ]
+    }
+
+
+def staphylococcus_tag_label_expression(
+    analysis_type: Literal["amr", "virulence"],
+) -> dict[str, Any]:
+    """Display a saved tag, with a fallback for samples without the tag."""
+    if analysis_type == "virulence":
+        labels = [tag.value for tag in VirulenceTag]
+        # Bonsai 2.1 used the first virulence report.
+        genes = {"$first": "$$gene_lists"}
+        has_luk_s = _has_gene(genes, PVL_LUKS_PREFIX)
+        has_luk_f = _has_gene(genes, PVL_LUKF_PREFIX)
+        call = {
+            "$cond": [
+                has_luk_s,
+                {
+                    "$cond": [
+                        has_luk_f, VirulenceTag.PVL_ALL_POS, VirulenceTag.PVL_LUKS_POS
+                    ]
+                },
+                {
+                    "$cond": [
+                        has_luk_f, VirulenceTag.PVL_LUKF_POS, VirulenceTag.PVL_ALL_NEG
+                    ]
+                },
+            ]
+        }
+    else:
+        labels = [ResistanceTag.MRSA.value, ResistanceTag.MSSA.value]
+        genes = {
+            "$reduce": {
+                "input": "$$gene_lists",
+                "initialValue": [],
+                "in": {"$concatArrays": ["$$value", "$$this"]},
+            }
+        }
+        call = {
+            "$cond": [
+                _has_gene(genes, *MRSA_GENE_PREFIXES),
+                ResistanceTag.MRSA,
+                ResistanceTag.MSSA,
+            ]
+        }
+
+    saved_label = {
+        "$first": {
+            "$filter": {
+                "input": _array_or_empty("$tags.label"),
+                "cond": {"$in": ["$$this", labels]},
+            }
         }
     }
     return {
-        "$cond": [
-            {"$eq": ["$staphylococcus_bracken_species", "Staphylococcus aureus"]},
+        "$ifNull": [
+            saved_label,
             {
-                "$let": {
-                    "vars": {"summaries": summaries},
-                    "in": {
-                        "$cond": [
-                            {
-                                "$or": [
-                                    {"$eq": [{"$size": "$$summaries"}, 0]},
-                                    {"$in": [None, "$$summaries"]},
+                "$cond": [
+                    {"$eq": ["$bracken.scientific_name", "Staphylococcus aureus"]},
+                    {
+                        "$let": {
+                            "vars": {"gene_lists": _completed_gene_lists(analysis_type)},
+                            "in": {
+                                "$cond": [
+                                    {"$gt": [{"$size": "$$gene_lists"}, 0]}, call, "-"
                                 ]
                             },
-                            "-",
-                            call,
-                        ]
+                        }
                     },
-                }
+                    "-",
+                ]
             },
-            "-",
         ]
     }

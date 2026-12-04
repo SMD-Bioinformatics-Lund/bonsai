@@ -1,20 +1,14 @@
 """Specifies manifest"""
 
-from .staphylococcus import (
-    staphylococcus_bracken_species_expression,
-    staphylococcus_summary_expression,
-)
-from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest, PipelineStage
+from .staphylococcus import staphylococcus_tag_label_expression
+from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
 
-BuilderSpec = BuilderArgs | LookupSpec | PipelineStage
+BuilderSpec = BuilderArgs | LookupSpec
 
 BUILDER_REGISTRY: dict[str, BuilderSpec] = {
     "bracken": BuilderArgs(
         selector={"software": "bracken"}, source_path="species_prediction"
     ),
-    "staphylococcus_bracken_species": {
-        "$set": {"staphylococcus_bracken_species": staphylococcus_bracken_species_expression()}
-    },
     "quast": BuilderArgs(selector={"software": "quast"}, source_path="qc_result"),
     "postalignqc": BuilderArgs(selector={"software": "postalignqc"}, source_path="qc_result"),
     "gambit": BuilderArgs(selector={"software": "gambit"}, source_path="qc_result"),
@@ -143,14 +137,14 @@ MANIFEST = Manifest(
         ColumnFull(
             id="pvl",
             label="PVL",
-            requires=["staphylococcus_bracken_species"],
-            path=staphylococcus_summary_expression("virulence"),
+            requires=["bracken"],
+            path=staphylococcus_tag_label_expression("virulence"),
         ),
         ColumnFull(
             id="mrsa",
             label="MRSA/MSSA",
-            requires=["staphylococcus_bracken_species"],
-            path=staphylococcus_summary_expression("amr"),
+            requires=["bracken"],
+            path=staphylococcus_tag_label_expression("amr"),
         ),
         ColumnFull(id="quast_n50", requires=["quast"], label="N50", path="$quast.n50", type="number"),
         ColumnFull(

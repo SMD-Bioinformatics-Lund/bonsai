@@ -12,6 +12,9 @@ from bonsai_api.config import (
 )
 from bonsai_api.models.sample import SampleRecordDb
 from bonsai_api.models.tags import (
+    MRSA_GENE_PREFIXES,
+    PVL_LUKF_PREFIX,
+    PVL_LUKS_PREFIX,
     ResistanceTag,
     Tag,
     TagList,
@@ -35,8 +38,12 @@ def add_pvl(tags: TagList, sample: SampleRecordDb) -> None:
     ]
     if len(virs) > 0:
         vir_result: ElementTypeResult = virs[0].result
-        has_luks = any(gene.gene_symbol.startswith("lukS") for gene in vir_result.genes)
-        has_lukf = any(gene.gene_symbol.startswith("lukF") for gene in vir_result.genes)
+        has_luks = any(
+            gene.gene_symbol.startswith(PVL_LUKS_PREFIX) for gene in vir_result.genes
+        )
+        has_lukf = any(
+            gene.gene_symbol.startswith(PVL_LUKF_PREFIX) for gene in vir_result.genes
+        )
         # classify PVL
         tag: Tag | None = None
         if has_lukf and has_luks:
@@ -73,7 +80,6 @@ def add_mrsa(tags: TagList, sample: SampleRecordDb) -> None:
     https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3780952/
     """
     mrsa_genes = []
-    valid_genes = ["mecA", "mecB", "mecC"]
     for prediction in sample.element_type_result:
         if not prediction.type == ElementType.AMR.value:
             continue
@@ -82,7 +88,7 @@ def add_mrsa(tags: TagList, sample: SampleRecordDb) -> None:
             # lookup if has valid genes
             gene_lookup = [
                 gene.gene_symbol.startswith(symbol)
-                for symbol in valid_genes
+                for symbol in MRSA_GENE_PREFIXES
                 if gene.gene_symbol is not None
             ]
             if any(gene_lookup):

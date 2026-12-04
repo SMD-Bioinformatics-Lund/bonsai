@@ -6,6 +6,11 @@ from typing import List
 from .base import RWModel
 
 
+PVL_LUKS_PREFIX = "lukS"
+PVL_LUKF_PREFIX = "lukF"
+MRSA_GENE_PREFIXES = ("mecA", "mecB", "mecC")
+
+
 class TagType(StrEnum):
     """Categories of tags."""
 

@@ -2,7 +2,7 @@
 
 ### Added
 
-- Add optional PVL and MRSA/MSSA columns for Staphylococcus samples, with summaries saved on upload. [#704](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/704)
+- Add optional PVL and MRSA/MSSA columns for Staphylococcus samples. [#704](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/704)
 - Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
@@ -41,8 +41,7 @@
 
 ### Fixed
 
-- Use the selected pipeline run and its highest-abundance Bracken prediction for PVL and MRSA/MSSA calls. [#706](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/706)
-- Match PVL-specific gene symbols in the PVL column. [#706](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/706)
+- Display the Bonsai 2.1 tag values in the PVL and MRSA/MSSA columns. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Display TBProfiler lineage fractions to two significant digits on the sample page. [#705](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/705)
 - Show at most two decimal places in group table metrics such as Cov > 10 and Cov > 30. Global search matches displayed and original values, and SearchBuilder shows and compares metrics at full precision. [#703](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/703)
 - Speed up row selection in large sample tables by redrawing only while "Show only selected" is active. [#702](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/702)
