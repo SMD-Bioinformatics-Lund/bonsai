@@ -121,7 +121,7 @@
 {% endmacro %}
 
 {% macro number_renderer(cell_info) %}
-    <td>{{ cell_info | fmt_number }}</td>
+    <td data-order="{{ cell_info | fmt_number }}">{{ cell_info | fmt_number(sig_digits=2) }}</td>
 {% endmacro %}
 
 {% macro date_renderer(cell_info) %}

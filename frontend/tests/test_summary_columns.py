@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from bs4 import BeautifulSoup
 
 from bonsai_app.blueprints.groups.controller import format_tablular_data
 from bonsai_app.blueprints.groups.views import _get_group_table_columns
@@ -18,6 +19,26 @@ def test_empty_values_are_not_relevant(value):
 @pytest.mark.parametrize("value", [0, False, "unknown", [0], {"x": False}])
 def test_falsy_measurements_are_relevant(value):
     assert has_value(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "display", "original"),
+    [
+        (98.12345678901234, "98.12", "98.12345678901234"),
+        (91.98765432109876, "91.99", "91.98765432109876"),
+        (0, "0", "0"),
+        (1234567, "1,234,567", "1,234,567"),
+        ("-", "-", "-"),
+    ],
+)
+def test_group_number_cell_limits_display_precision(app, value, display, original):
+    template = app.jinja_env.from_string(
+        '{% from "cell_fmt.html" import number_renderer %}{{ number_renderer(value) }}'
+    )
+    cell = BeautifulSoup(template.render(value=value), "html.parser").find("td")
+
+    assert cell.get_text(strip=True) == display
+    assert cell["data-order"] == original
 
 
 def test_group_filters_keep_populated_columns_without_changing_layout():

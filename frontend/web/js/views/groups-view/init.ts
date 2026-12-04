@@ -47,9 +47,13 @@ const sampleTableConfig = (exportVisibleColumnsOnly: boolean) => ({
           collectionLayout: "column-visibility-menu",
           columns: ':not([data-column-id="sample_id"])',
         },
-        ...["copy", "csv", "excel"].map(extend => exportVisibleColumnsOnly
-          ? { extend, exportOptions: { columns: ":visible" } }
-          : extend),
+        ...["copy", "csv", "excel"].map((extend) => ({
+          extend,
+          exportOptions: {
+            columns: exportVisibleColumnsOnly ? ":visible" : "",
+            orthogonal: "export",
+          },
+        })),
       ],
     },
     top2Start: "searchBuilder",

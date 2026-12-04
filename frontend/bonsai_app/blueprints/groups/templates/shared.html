@@ -122,6 +122,16 @@
                             data-searchable="{{ column.searchable | lower }}"
                             data-filterable="{{ column.filterable | lower }}"
                             data-visible="{{ column.visible | lower }}"
+                            {% if column.renderer == "number_renderer" %}
+                                {% set original_value = loop.index0 ~ ".@data-order" %}
+                                data-data='{{ {
+                                    "_": loop.index0 ~ ".display",
+                                    "type": original_value,
+                                    "sort": original_value,
+                                    "filter": original_value,
+                                    "export": original_value,
+                                } | tojson }}'
+                            {% endif %}
                             >
                             {{ column.label }}
                         </th>
