@@ -91,6 +91,7 @@ async def test_sample_columns_use_current_run_evidence_and_rank_bracken(extra_fi
                         "example-partial",
                         [report("virulence", "lukF-PV"), report("amr", status="absent")],
                     ),
+                    sample("example-non-pvl", [report("virulence", "lukS-other", "lukF-I")]),
                     sample(
                         "example-without-summary",
                         [report("amr"), report("amr", "mecB", summarized=False)],
@@ -157,6 +158,7 @@ async def test_sample_columns_use_current_run_evidence_and_rank_bracken(extra_fi
                 "example-both": ("PVL pos", "MRSA"),
                 "example-empty": ("PVL neg", "MSSA"),
                 "example-partial": ("LukF Pos", "-"),
+                "example-non-pvl": ("PVL neg", "-"),
                 "example-without-summary": ("-", "-"),
                 "example-other-species": ("-", "-"),
                 "example-other-assay": ("-", "-"),

@@ -33,6 +33,6 @@ def summarize_staphylococcus(entry: dict[str, Any]) -> dict[str, bool] | None:
             )
         }
     return {
-        "luk_s_detected": any(symbol.startswith("lukS") for symbol in symbols),
-        "luk_f_detected": any(symbol.startswith("lukF") for symbol in symbols),
+        "luk_s_detected": "lukS-PV" in symbols,
+        "luk_f_detected": "lukF-PV" in symbols,
     }

@@ -51,7 +51,13 @@ from bonsai_libs.parse.models.enums import AnalysisType, ResultStatus
             "amrfinder",
             {
                 "amr": {"genes": [{"gene_symbol": "mecC"}]},
-                "virulence": {"genes": [{"gene_symbol": "lukS-PV"}, {"gene_symbol": None}]},
+                "virulence": {
+                    "genes": [
+                        {"gene_symbol": "lukS-PV"},
+                        {"gene_symbol": "lukF-I"},
+                        {"gene_symbol": None},
+                    ]
+                },
             },
             {
                 "amr": {"staphylococcus": {"mec_detected": True}},
