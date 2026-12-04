@@ -122,3 +122,50 @@ def test_empty_overview_still_renders_headers(overview_client):
 
 def test_overview_requires_login(app):
     assert app.test_client().get("/groups").status_code == 302
+
+
+def test_group_renders_configured_staphylococcus_columns(overview_client):
+    client, api, api_response, sample = overview_client
+    api.get_group = Mock(
+        return_value=SimpleNamespace(
+            display_name="Staphylococcus",
+            table_columns=["sample_name", "pvl", "mrsa"],
+            description=None,
+            modified_at=sample["created_at"],
+        )
+    )
+    columns = [
+        {
+            "id": column_id,
+            "label": label,
+            "type": "string",
+            "sortable": True,
+            "visible": True,
+        }
+        for column_id, label in [
+            ("sample_name", "Name"),
+            ("pvl", "PVL"),
+            ("mrsa", "MRSA/MSSA"),
+        ]
+    ]
+    api.get_valid_group_columns = Mock(
+        return_value=[
+            SimpleNamespace(visible=True, locked=False, model_dump=Mock(return_value=column))
+            for column in columns
+        ]
+    )
+    api_response.data = {"data": [{**sample, "pvl": "PVL pos", "mrsa": "MRSA"}]}
+    api.get_sample_summaries.return_value = api_response.data
+
+    response = client.get("/groups/group-1")
+
+    assert response.status_code == 200
+    api.get_valid_group_columns.assert_called_once_with(group_id="group-1", include_invisible=True)
+    api.get_valid_summary_columns.assert_not_called()
+    api.get_sample_summaries.assert_called_once_with(group_id="group-1", limit=None)
+    api.request_json.assert_not_called()
+    table = sample_table_html(response)
+    assert 'data-column-id="pvl"' in table
+    assert 'data-column-id="mrsa"' in table
+    assert "PVL pos" in table
+    assert "MRSA" in table
