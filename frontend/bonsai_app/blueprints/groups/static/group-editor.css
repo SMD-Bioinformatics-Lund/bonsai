@@ -12,7 +12,7 @@ group-editor .ge-input {
 }
 
 column-selector .ge-columns-list {
-  max-height: 240px;
+  max-height: min(60vh, 32rem);
   overflow-y: auto;
 }
 
