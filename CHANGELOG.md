@@ -44,6 +44,7 @@
 
 - Show columns selected in Group Edit by default, with Lab ID hidden until enabled. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
 - Show PVL and MRSA/MSSA after OH typing in the all-samples Overview and remove Tags from that view. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
+- Show more columns in the group editor’s selector and keep the scroll position when toggling a column. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Use the displayed Bracken species for PVL and MRSA/MSSA and give AMRFinderPlus priority over VirulenceFinder for PVL, including completed reports with zero hits. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Display TBProfiler lineage fractions to two significant digits on the sample page. [#705](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/705)
 - Show at most two decimal places in group table metrics such as Cov > 10 and Cov > 30. Global search matches displayed and original values, and SearchBuilder shows and compares metrics at full precision. [#703](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/703)

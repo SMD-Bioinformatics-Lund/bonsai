@@ -119,8 +119,12 @@ export class ColumnSelector extends HTMLElement {
             : item
         );
 
+        if (!checkbox.checked && !this.showUnselectedCols) {
+          itemEl.remove();
+        } else {
+          itemEl.classList.toggle("is-disabled", !checkbox.checked);
+        }
         this.dispatchChange();
-        this.render();
       });
     });
   }
