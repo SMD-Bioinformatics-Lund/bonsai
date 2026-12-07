@@ -22,7 +22,7 @@ from bonsai_libs.parse.models.enums import AnalysisType, ResultStatus
 
 @pytest.mark.parametrize("force", [False, True])
 @pytest.mark.parametrize(
-    "software,results,summaries",
+    "software,results,refresh_summary",
     [
         (
             "virulencefinder",
@@ -38,30 +38,32 @@ from bonsai_libs.parse.models.enums import AnalysisType, ResultStatus
                     ]
                 )
             },
-            {},
+            True,
         ),
         (
             "serotypefinder",
             {"o_type": {"sequence_name": "O157"}, "h_type": {"sequence_name": "H7"}},
-            {},
+            True,
         ),
-        ("virulencefinder", {"stx": None}, {}),
-        ("mlst", {"mlst": {"sequence_type": 11}}, {}),
+        ("virulencefinder", {"stx": None}, True),
+        ("mlst", {"mlst": {"sequence_type": 11}}, False),
+        (
+            "bracken",
+            {"species_prediction": [{"scientific_name": "Staphylococcus aureus"}]},
+            True,
+        ),
         (
             "amrfinder",
             {
                 "amr": {"genes": [{"gene_symbol": "mecC"}]},
                 "virulence": {"genes": [{"gene_symbol": "lukS-PV"}, {"gene_symbol": None}]},
             },
-            {
-                "amr": {"staphylococcus": {"mec_detected": True}},
-                "virulence": {"staphylococcus": {"luk_s_detected": True, "luk_f_detected": False}},
-            },
+            True,
         ),
     ],
 )
 def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
-    monkeypatch, force, software, results, summaries
+    monkeypatch, force, software, results, refresh_summary
 ):
     output = ParserOutput(
         software=software,
@@ -78,10 +80,17 @@ def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
     )
     create = AsyncMock()
     upsert = AsyncMock()
+    session = object()
+
+    def check_refresh_order(*_args, **_kwargs):
+        assert upsert.await_count == len(results)
+
+    refresh = AsyncMock(side_effect=check_refresh_order)
+    db = SimpleNamespace(client=None)
 
     @asynccontextmanager
     async def transaction(_):
-        yield None
+        yield session
 
     monkeypatch.setattr(analysis_service, "run_parser", lambda **_: output)
     monkeypatch.setattr(analysis_service, "sample_exists", AsyncMock(return_value=True))
@@ -90,10 +99,11 @@ def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
     )
     monkeypatch.setattr(analysis_service, "create_analysis", create)
     monkeypatch.setattr(analysis_service, "upsert_analysis_results", upsert)
+    monkeypatch.setattr(analysis_service, "refresh_analysis_summaries", refresh)
     monkeypatch.setattr(analysis_service, "managed_transaction", transaction)
     asyncio.run(
         analysis_service.ingest_analysis_service(
-            SimpleNamespace(client=None),
+            db,
             sample_id="sample-1",
             software=software,
             software_version="1.0.0",
@@ -110,9 +120,13 @@ def test_ingestion_keeps_sdk_results_through_storage_and_model_roundtrip(
         for key, value in results.items()
     }
     assert upsert.await_count == len(results)
+    if refresh_summary:
+        refresh.assert_awaited_once_with(db, ["sample-1"], session=session)
+    else:
+        refresh.assert_not_awaited()
     for call in upsert.await_args_list:
         item = call.kwargs["item"]
-        assert item["summary"] == summaries.get(item["analysis_type"], {})
+        assert item["summary"] == {}
         assert item.get("result") == expected[item["analysis_type"]]
         if item["analysis_type"] == "stx" and item.get("result"):
             loaded = AnalysisViewEntryOut.model_validate(item)

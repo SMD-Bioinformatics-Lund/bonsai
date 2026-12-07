@@ -289,6 +289,15 @@ class SampleInfoCreate(ForbidExtraModelMixin):  # pylint: disable=too-few-public
         return normalize_optional_identifier(value)
 
 
+class AnalysisSummary(BaseModel):
+    """Report-derived values displayed in the sample overview."""
+
+    pvl: str
+    mrsa: str
+    stx: str
+    oh: str
+
+
 class SampleRecordDb(SampleBase):
     """Database representation of a sample."""
 
@@ -318,6 +327,7 @@ class SampleRecordDb(SampleBase):
     species_prediction: list[AnalysisViewEntryDb] = Field(default_factory=list)
     typing_result: list[AnalysisViewEntryDb] = Field(default_factory=list)
     element_type_result: list[AnalysisViewEntryDb] = Field(default_factory=list)
+    analysis_summary: AnalysisSummary | None = None
 
     # Reference and annotation
     reference_genome_id: str | None = None
