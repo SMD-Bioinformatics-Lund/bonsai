@@ -32,13 +32,13 @@ DEFAULT_OVERVIEW_COLUMN_IDS = (
     "assay",
     "sequencing_run",
     "bracken_scientific_name",
-    "pvl",
-    "mrsa",
     "qc_status",
     "comments",
     "mlst_sequence_type",
     "stx",
     "oh",
+    "pvl",
+    "mrsa",
     "created_at",
 )
 

@@ -12,8 +12,8 @@ from bonsai_app.extensions import login_manager
 
 OVERVIEW_IDS = [
     "sample_id", "sample_name", "lims_id", "assay",
-    "sequencing_run", "bracken_scientific_name", "pvl", "mrsa", "qc_status",
-    "comments", "mlst_sequence_type", "stx", "oh", "created_at",
+    "sequencing_run", "bracken_scientific_name", "qc_status", "comments",
+    "mlst_sequence_type", "stx", "oh", "pvl", "mrsa", "created_at",
     "external_sample_id",
 ]
 
