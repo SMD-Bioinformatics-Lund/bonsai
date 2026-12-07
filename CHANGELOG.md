@@ -3,7 +3,7 @@
 ### Added
 
 - Add optional PVL and MRSA/MSSA columns for Staphylococcus samples, with summaries saved on upload. [#704](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/704)
-- Add a script to preview and refresh PVL, MRSA/MSSA, STX and OH summary fields for selected samples. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Add a script to preview and refresh PVL, MRSA/MSSA, STX and OH summary fields for selected samples. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add configurable SKA and MinHash check timeouts to Doctor via `--ska-timeout SECONDS` and `--minhash-timeout SECONDS`. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
 - Add an Edit group shortcut for admins on the group Summary and QC pages. [#690](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/690)
@@ -42,7 +42,7 @@
 
 ### Fixed
 
-- Use the displayed Bracken species for PVL and MRSA/MSSA and give AMRFinderPlus priority over VirulenceFinder for PVL, including completed reports with zero hits. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Use the displayed Bracken species for PVL and MRSA/MSSA and give AMRFinderPlus priority over VirulenceFinder for PVL, including completed reports with zero hits. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Display TBProfiler lineage fractions to two significant digits on the sample page. [#705](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/705)
 - Show at most two decimal places in group table metrics such as Cov > 10 and Cov > 30. Global search matches displayed and original values, and SearchBuilder shows and compares metrics at full precision. [#703](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/703)
 - Speed up row selection in large sample tables by redrawing only while "Show only selected" is active. [#702](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/702)

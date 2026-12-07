@@ -1,4 +1,4 @@
-"""Build sample summary values from normalized analysis reports."""
+"""Build MongoDB expressions for summaries from normalized analysis reports."""
 
 from typing import Any
 
@@ -6,11 +6,12 @@ from bonsai_api.models.tags import ResistanceTag, VirulenceTag
 
 
 def _entries(path: str) -> dict[str, Any]:
-    # Older views can contain one report object in place of an array.
+    """Read reports as an array, wrapping single reports from older sample views."""
     return {"$cond": [{"$isArray": path}, path, [path]]}
 
 
 def _first_report(entries: Any, **selector: str) -> dict[str, Any]:
+    """Select the first report that matches all selector values."""
     return {
         "$first": {
             "$filter": {
@@ -28,6 +29,7 @@ def _first_report(entries: Any, **selector: str) -> dict[str, Any]:
 
 
 def _result_field(report: dict[str, Any], field: str) -> dict[str, Any]:
+    """Read a field from the result object or the first item in a result array."""
     return {
         "$let": {
             "vars": {"report": report},
@@ -50,6 +52,10 @@ def _result_field(report: dict[str, Any], field: str) -> dict[str, Any]:
 
 
 def _completed_marker_reports(analysis_type: str) -> dict[str, Any]:
+    """Select empty reports and parsed reports with gene arrays for this type.
+
+    Treat a missing status as parsed for older reports.
+    """
     return {
         "$filter": {
             "input": _entries("$element_type_result"),
@@ -80,6 +86,11 @@ def _completed_marker_reports(analysis_type: str) -> dict[str, Any]:
 
 
 def _has_marker(report: str, pattern: str) -> dict[str, Any]:
+    """Check gene symbols in the referenced report for a regex match.
+
+    Treat empty reports as having zero genes. Use an empty string for missing
+    or non-string symbols.
+    """
     genes = {
         "$cond": [{"$eq": [f"{report}.status", "empty"]}, [], f"{report}.result.genes"]
     }
@@ -133,6 +144,7 @@ _H_REPORT = _first_report(
 
 
 def _pvl_value() -> dict[str, Any]:
+    """Summarize lukS and lukF prefixes in the preferred virulence report."""
     has_luk_f = _has_marker("$$report", "^lukF")
     call = {
         "$cond": [
@@ -150,6 +162,7 @@ def _pvl_value() -> dict[str, Any]:
 
 
 def _mrsa_value() -> dict[str, Any]:
+    """Summarize mecA, mecB, or mecC prefixes across completed AMR reports."""
     any_mec = {
         "$anyElementTrue": [
             {
@@ -176,6 +189,7 @@ def _mrsa_value() -> dict[str, Any]:
 
 
 def _serotype_value(report: dict[str, Any]) -> dict[str, Any]:
+    """Read one O or H label, using '-' for a missing or empty sequence name."""
     return {
         "$let": {
             "vars": {"name": {"$ifNull": [_result_field(report, "sequence_name"), ""]}},
@@ -193,7 +207,7 @@ ANALYSIS_SUMMARY_VALUES = {
 
 
 def analysis_summary_field(field: str) -> dict[str, Any]:
-    """Project the saved value or calculate it for an older sample."""
+    """Use the saved summary field or calculate it from reports if missing."""
     return {"$ifNull": [f"$analysis_summary.{field}", ANALYSIS_SUMMARY_VALUES[field]]}
 
 
@@ -204,6 +218,7 @@ _REPORT_SOURCE = {
 
 
 def _report_source(report: dict[str, Any]) -> dict[str, Any]:
+    """Show a contributing report's tool and parse status in the preview."""
     return {
         "$let": {
             "vars": {"report": {"$ifNull": [report, None]}},
