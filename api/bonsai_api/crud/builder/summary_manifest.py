@@ -1,20 +1,11 @@
 """Specifies manifest"""
 
-from .staphylococcus import (
-    staphylococcus_bracken_species_expression,
-    staphylococcus_summary_expression,
-)
-from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest, PipelineStage
+from .analysis_summary import BRACKEN_SPECIES, analysis_summary_field
+from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
 
-BuilderSpec = BuilderArgs | LookupSpec | PipelineStage
+BuilderSpec = BuilderArgs | LookupSpec
 
 BUILDER_REGISTRY: dict[str, BuilderSpec] = {
-    "bracken": BuilderArgs(
-        selector={"software": "bracken"}, source_path="species_prediction"
-    ),
-    "staphylococcus_bracken_species": {
-        "$set": {"staphylococcus_bracken_species": staphylococcus_bracken_species_expression()}
-    },
     "quast": BuilderArgs(selector={"software": "quast"}, source_path="qc_result"),
     "postalignqc": BuilderArgs(selector={"software": "postalignqc"}, source_path="qc_result"),
     "gambit": BuilderArgs(selector={"software": "gambit"}, source_path="qc_result"),
@@ -32,21 +23,6 @@ BUILDER_REGISTRY: dict[str, BuilderSpec] = {
         selector={"software": "emmtyper"},
         source_path="typing_result",
         exclude_fields=["emm_like_alleles"],
-    ),
-    "stx": BuilderArgs(
-        selector={"software": "virulencefinder", "analysis_type": "stx"},
-        source_path="typing_result",
-        label_field="analysis_type",
-    ),
-    "o_type": BuilderArgs(
-        selector={"software": "serotypefinder", "analysis_type": "o_type"},
-        source_path="typing_result",
-        label_field="analysis_type",
-    ),
-    "h_type": BuilderArgs(
-        selector={"software": "serotypefinder", "analysis_type": "h_type"},
-        source_path="typing_result",
-        label_field="analysis_type",
     ),
     "groups": LookupSpec(
         from_collection="sample_group_collection",
@@ -135,22 +111,19 @@ MANIFEST = Manifest(
         ),
         ColumnFull(
             id="bracken_scientific_name",
-            requires=["bracken"],
             label="Bracken",
-            path="$bracken.scientific_name",
+            path=BRACKEN_SPECIES,
             default_visible=True,
         ),
         ColumnFull(
             id="pvl",
             label="PVL",
-            requires=["staphylococcus_bracken_species"],
-            path=staphylococcus_summary_expression("virulence"),
+            path=analysis_summary_field("pvl"),
         ),
         ColumnFull(
             id="mrsa",
             label="MRSA/MSSA",
-            requires=["staphylococcus_bracken_species"],
-            path=staphylococcus_summary_expression("amr"),
+            path=analysis_summary_field("mrsa"),
         ),
         ColumnFull(id="quast_n50", requires=["quast"], label="N50", path="$quast.n50", type="number"),
         ColumnFull(
@@ -197,22 +170,16 @@ MANIFEST = Manifest(
             path="$emmtyper.emm_cluster",
         ),
         ColumnFull(
-            id="stx", requires=["stx"], label="STX typing",
-            path={"$ifNull": ["$stx.gene_symbol", "-"]}, default_visible=True,
+            id="stx",
+            label="STX typing",
+            path=analysis_summary_field("stx"),
+            default_visible=True,
         ),
         ColumnFull(
-            id="oh", requires=["o_type", "h_type"], label="OH typing",
-            path={"$concat": [
-                {"$cond": [
-                    {"$eq": [{"$ifNull": ["$o_type.sequence_name", ""]}, ""]},
-                    "-", "$o_type.sequence_name",
-                ]},
-                ":",
-                {"$cond": [
-                    {"$eq": [{"$ifNull": ["$h_type.sequence_name", ""]}, ""]},
-                    "-", "$h_type.sequence_name",
-                ]},
-            ]}, default_visible=True,
+            id="oh",
+            label="OH typing",
+            path=analysis_summary_field("oh"),
+            default_visible=True,
         ),
         ColumnFull(
             id="postalignqc_pct_above_x",

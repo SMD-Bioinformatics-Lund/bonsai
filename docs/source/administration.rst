@@ -22,6 +22,20 @@ Bonsai, execute the CLI commands in the container.
    # normal command
    $ bonsai_api index
 
+Refresh sample analysis summaries
+---------------------------------
+
+Use the Bonsai API Python environment and database settings to preview the
+PVL, MRSA/MSSA, STX and OH values for selected samples. Supply one internal
+Bonsai sample ID per line. The script prints the values and report sources
+in input order, with duplicate IDs counted once. Add ``--apply`` to save the
+recalculated values.
+
+.. code-block:: bash
+
+   python scripts/refresh_sample_summary.py --ids-file sample_ids.txt
+   python scripts/refresh_sample_summary.py --ids-file sample_ids.txt --apply
+
 Check sample integrity
 ----------------------
 

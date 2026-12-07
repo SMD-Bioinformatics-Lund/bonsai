@@ -104,7 +104,6 @@ def compile_summary_pipeline(
 
     # Phase 2: Build summary pipeline
     project: PipelineProjection = {"_id": 0}
-    drop_after_build = set()
     used_builders = []
     for col in manifest.columns:
         # Dont build stage if it is not requested
@@ -126,13 +125,9 @@ def compile_summary_pipeline(
             )
             if isinstance(spec, BuilderArgs):
                 pipeline.extend(build_summary_entry_stages(spec))
-                output_field = spec.output_field or spec.source_path
-                drop_after_build.add(output_field)
             elif isinstance(spec, LookupSpec):
                 # run lookup function
                 pipeline.extend(build_lookup_stage(spec=spec, db=db))
-            elif isinstance(spec, dict):
-                pipeline.append(spec)
             else:
                 raise RuntimeError(f"Dont know how to process: {spec}")
 
@@ -141,9 +136,6 @@ def compile_summary_pipeline(
         # Build how to display the result
         project[col.id] = col.path
 
-    # Drop large sub-documents when pipeline stages has been built
-    if drop_after_build:
-        pipeline.append({"$unset": list(drop_after_build)})
-
+    # Keep report inputs available to the calculated fields until projection.
     pipeline.append({"$project": project})
     return pipeline
