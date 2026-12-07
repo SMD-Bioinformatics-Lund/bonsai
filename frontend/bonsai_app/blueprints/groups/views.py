@@ -34,10 +34,11 @@ DEFAULT_OVERVIEW_COLUMN_IDS = (
     "bracken_scientific_name",
     "qc_status",
     "comments",
-    "tags",
     "mlst_sequence_type",
     "stx",
     "oh",
+    "pvl",
+    "mrsa",
     "created_at",
 )
 
