@@ -54,6 +54,8 @@ from .membership_service import get_samples_by_group_ids, remove_memberships
 
 LOG = logging.getLogger(__name__)
 
+DEFAULT_HIDDEN_GROUP_COLUMN_IDS = ["external_sample_id"]
+
 
 def _validate_presets_and_default(
     presets_in: list[GroupPresetIn] | None, default_pid: str | None
@@ -389,9 +391,8 @@ async def build_column_overrides(
 
         # Mutate with override if available
         label = man_col.label if not (ov and ov.label is not None) else ov.label
-        # A saved column list makes those columns visible by default except Lab ID.
         default_visible = (
-            man_col.id != "external_sample_id"
+            man_col.id not in DEFAULT_HIDDEN_GROUP_COLUMN_IDS
             if allowed_column_ids
             else man_col.default_visible
         )
