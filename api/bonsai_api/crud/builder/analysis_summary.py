@@ -198,10 +198,13 @@ def _serotype_value(report: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Calculate analysis_summary from the sample's stored reports. The refresh
+# preview and table fallback also use these expressions.
 ANALYSIS_SUMMARY_VALUES = {
     "pvl": {"$cond": [_IS_AUREUS, _pvl_value(), "-"]},
     "mrsa": {"$cond": [_IS_AUREUS, _mrsa_value(), "-"]},
     "stx": {"$ifNull": [_result_field(_STX_REPORT, "gene_symbol"), "-"]},
+    # SerotypeFinder stores O and H separately. Join them for the OH column.
     "oh": {"$concat": [_serotype_value(_O_REPORT), ":", _serotype_value(_H_REPORT)]},
 }
 
@@ -227,6 +230,8 @@ def _report_source(report: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Show the Bracken species and each report's tool and parse status alongside
+# the recalculated values in the refresh preview.
 ANALYSIS_SUMMARY_SOURCES = {
     "bracken": {"$ifNull": [BRACKEN_SPECIES, None]},
     "pvl": {"$cond": [_IS_AUREUS, _report_source(_PVL_REPORT), None]},
