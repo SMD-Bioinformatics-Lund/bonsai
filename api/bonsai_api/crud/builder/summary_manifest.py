@@ -1,9 +1,9 @@
 """Specifies manifest"""
 
 from .analysis_summary import BRACKEN_SPECIES, analysis_summary_field
-from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
+from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest, PipelineStage
 
-BuilderSpec = BuilderArgs | LookupSpec
+BuilderSpec = BuilderArgs | LookupSpec | PipelineStage
 
 BUILDER_REGISTRY: dict[str, BuilderSpec] = {
     "quast": BuilderArgs(selector={"software": "quast"}, source_path="qc_result"),
@@ -24,6 +24,9 @@ BUILDER_REGISTRY: dict[str, BuilderSpec] = {
         source_path="typing_result",
         exclude_fields=["emm_like_alleles"],
     ),
+    # Resolve these columns before the compiler can drop typing_result.
+    "stx": {"$set": {"stx": analysis_summary_field("stx")}},
+    "oh": {"$set": {"oh": analysis_summary_field("oh")}},
     "groups": LookupSpec(
         from_collection="sample_group_collection",
         as_field="groups_info",
@@ -171,14 +174,16 @@ MANIFEST = Manifest(
         ),
         ColumnFull(
             id="stx",
+            requires=["stx"],
             label="STX typing",
-            path=analysis_summary_field("stx"),
+            path="$stx",
             default_visible=True,
         ),
         ColumnFull(
             id="oh",
+            requires=["oh"],
             label="OH typing",
-            path=analysis_summary_field("oh"),
+            path="$oh",
             default_visible=True,
         ),
         ColumnFull(
