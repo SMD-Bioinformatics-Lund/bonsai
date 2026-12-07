@@ -379,22 +379,23 @@ async def build_column_overrides(
         if group_preset := group_obj.presets.get(preset):
             override_idx = {col.id: col for col in group_preset.overrides}
 
+    allowed_column_ids = set(group_obj.allowed_columns.column_ids)
     result: list[ColumnOut] = []
     for default_order, man_col in enumerate(manifest.columns, start=1):
-        # only include allowed columns if allowed columns have been set.
-        if len(group_obj.allowed_columns.column_ids) > 0:
-            if man_col.id not in group_obj.allowed_columns.column_ids:
-                continue
+        if allowed_column_ids and man_col.id not in allowed_column_ids:
+            continue
 
         ov: ColumnOverride | None = override_idx.get(man_col.id)
 
         # Mutate with override if available
         label = man_col.label if not (ov and ov.label is not None) else ov.label
-        visible = (
-            man_col.default_visible
-            if not (ov and ov.visible is not None)
-            else ov.visible
+        # A saved column list makes those columns visible by default except Lab ID.
+        default_visible = (
+            man_col.id != "external_sample_id"
+            if allowed_column_ids
+            else man_col.default_visible
         )
+        visible = ov.visible if ov and ov.visible is not None else default_visible
         sortable = (
             man_col.sortable if not (ov and ov.sortable is not None) else ov.sortable
         )
