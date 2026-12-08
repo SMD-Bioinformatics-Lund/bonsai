@@ -37,6 +37,8 @@ DEFAULT_OVERVIEW_COLUMN_IDS = (
     "mlst_sequence_type",
     "groups",
     "created_at",
+    "sequencing_date",
+    "analysis_date",
 )
 
 OPTIONAL_OVERVIEW_COLUMN_IDS = ("external_sample_id",)

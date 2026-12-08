@@ -211,8 +211,8 @@
 
 ### Changed
 
-- Show group memberships in the All Samples overview in place of STX, OH, PVL, and MRSA/MSSA. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
-- Give MinHash clustering up to 200 polling retries at three-second intervals. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Show group memberships, sequencing dates, and analysis dates alongside upload dates in the All Samples overview. Remove STX, OH, PVL, and MRSA/MSSA from that view. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Make the browser wait for MinHash clustering configurable with `MINHASH_CLUSTER_MAX_WAIT_SECONDS`. The default is 600 seconds, with status checks at three-second intervals. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and 695int it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
 - Rename the top navigation tab from Groups to Home. [#630](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/630)
 - Pin Python and Miniconda container bases to Bullseye-compatible versions for legacy deployment hardware. [#504](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/504)

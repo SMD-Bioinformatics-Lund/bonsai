@@ -25,14 +25,15 @@ function loadModule(relativePath, dependencies) {
 function setup({
   error = "ValueError: Duplicate names found", submissionError, typingMethod = "ska",
   sampleIds = ["sample-id-1", "sample-id-2", "sample-id-3", "sample-id-4"],
-  samples = [], lookupError, setTimeout = globalThis.setTimeout,
+  samples = [], lookupError, minhashMaxWaitSeconds = 600, setTimeout = globalThis.setTimeout,
+  clearTimeout = globalThis.clearTimeout,
 } = {}) {
   const toasts = [], logs = [], requests = [], lookups = [];
   let hidden = 0;
   const button = {};
   const { pollJob } = loadModule("../web/js/core/api/polling/pollJob.ts", {
     require: () => ({ JobStatusEnum: { FINISHED: "finished", FAILED: "failed" } }),
-    setTimeout,
+    AbortController, setTimeout, clearTimeout,
   });
   const actions = loadModule("../web/js/core/actions/cluster-actions.ts", {
     require: () => ({
@@ -43,7 +44,12 @@ function setup({
       showSpinner() {}, hideSpinner: () => { hidden++; },
     }),
     console: { error: (...args) => logs.push(args) },
-    document: { querySelector: () => ({ querySelector: () => button }) },
+    document: {
+      querySelector: () => ({
+        querySelector: () => button,
+        getAttribute: () => String(minhashMaxWaitSeconds),
+      }),
+    },
   });
   const element = { getAttribute: () => typingMethod };
   const api = {
@@ -62,28 +68,60 @@ function setup({
   return { actions, api, element, sampleIds, toasts, logs, requests, lookups, hidden: () => hidden };
 }
 
-test("MinHash polls for up to 200 retries while SKA keeps the default limit", async () => {
-  for (const [typingMethod, retryLimit] of [["minhash", 200], ["ska", 100]]) {
-    const delays = [];
-    const h = setup({
-      typingMethod,
-      setTimeout(resolve, delay) {
-        delays.push(delay);
-        resolve();
-      },
+test("MinHash checks every three seconds and aborts an in-flight check at its configured deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = setup({ typingMethod: "minhash", minhashMaxWaitSeconds: 7 });
+  let checks = 0;
+  let requestSignal;
+  h.api.checkJobStatus = async (_id, signal) => {
+    checks++;
+    if (checks < 3) return { status: "pending" };
+    requestSignal = signal;
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     });
-    let checks = 0;
-    h.api.checkJobStatus = async () => {
-      checks++;
-      return { status: "pending" };
-    };
+  };
 
-    await h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+  const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  await tick();
+  assert.equal(checks, 1);
+  t.mock.timers.tick(2999);
+  await tick();
+  assert.equal(checks, 1);
+  t.mock.timers.tick(1);
+  await tick();
+  assert.equal(checks, 2);
+  t.mock.timers.tick(3000);
+  await tick();
+  assert.equal(checks, 3);
+  assert.equal(requestSignal.aborted, false);
 
-    assert.equal(checks, retryLimit + 1);
-    assert.deepEqual(delays, Array(retryLimit).fill(3000));
-    assert.deepEqual(h.toasts.at(-1), [`Polling exceeded maximum retries (${retryLimit})`, "error"]);
-  }
+  t.mock.timers.tick(1000);
+  await clustering;
+  assert.equal(requestSignal.aborted, true);
+  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 7 seconds.", "error"]);
+});
+
+test("SKA keeps its default limit of 100 retries", async () => {
+  const delays = [];
+  const h = setup({
+    setTimeout(resolve, delay) {
+      delays.push(delay);
+      resolve();
+    },
+  });
+  let checks = 0;
+  h.api.checkJobStatus = async () => {
+    checks++;
+    return { status: "pending" };
+  };
+
+  await h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+
+  assert.equal(checks, 101);
+  assert.deepEqual(delays, Array(100).fill(3000));
+  assert.deepEqual(h.toasts.at(-1), ["Polling exceeded maximum retries (100)", "error"]);
 });
 
 test("failed SNV job explains duplicate sequence IDs and logs diagnostics", async () => {

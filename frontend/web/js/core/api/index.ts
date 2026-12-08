@@ -56,11 +56,11 @@ export class ApiService {
     });
   };
 
-  checkJobStatus = async (jobId: string) => {
+  checkJobStatus = async (jobId: string, signal?: AbortSignal) => {
     try {
-      return await this.http.request<ApiJobStatus>(`/job/status/${jobId}`);
+      return await this.http.request<ApiJobStatus>(`/job/status/${jobId}`, { signal });
     } catch (error) {
-      this.handleError(error);
+      if (!signal?.aborted) this.handleError(error);
       throw error;
     }
   };

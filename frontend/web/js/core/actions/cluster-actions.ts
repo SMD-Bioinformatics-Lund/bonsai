@@ -125,10 +125,13 @@ export async function clusterSamples(
     // Submit the job and poll for updates.
     const jobInfo = await api.clusterSamples(typingMethodEnum, body);
     throwSmallToast(`Clustering samples: ${sampleIds.length}`, "info");
+    const pollLimit = typingMethodEnum === TypingMethod.MINHASH
+      ? { timeoutSeconds: Number(baseElement.getAttribute("data-minhash-max-wait-seconds")) }
+      : undefined;
     const result = (await pollJob(
-      () => api.checkJobStatus(jobInfo.id),
+      (signal) => api.checkJobStatus(jobInfo.id, signal),
       3000,
-      typingMethodEnum === TypingMethod.MINHASH ? 200 : undefined,
+      pollLimit,
     )) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);
