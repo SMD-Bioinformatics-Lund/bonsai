@@ -4,6 +4,8 @@ import { ApiJobStatusNewick, ApiClusterInput } from "../types";
 import { ClusterMethod, DistanceMethod, TypingMethod } from "../types/enums";
 import { hideSpinner, showSpinner } from "./spinner-actions";
 
+const CLUSTER_POLL_INTERVAL_MS = 3000;
+
 type ApiProblemDetails = {
   detail?: unknown;
 };
@@ -78,6 +80,28 @@ async function openGrapeTree(
   document.querySelector("#open-tree-form").remove();
 }
 
+async function pollMinHashJob(api: ApiService, jobId: string, timeoutSeconds: number) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Stopped waiting for the job after ${timeoutSeconds} seconds.`);
+      controller.abort(error);
+      reject(error);
+    }, timeoutSeconds * 1000);
+  });
+  try {
+    const job = pollJob(() => {
+      signal.throwIfAborted();
+      return api.checkJobStatus(jobId, signal);
+    }, CLUSTER_POLL_INTERVAL_MS, Infinity);
+    return await Promise.race([job, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // cluter all samples in basket
 export async function clusterSamples(
   element: HTMLLinkElement,
@@ -125,13 +149,10 @@ export async function clusterSamples(
     // Submit the job and poll for updates.
     const jobInfo = await api.clusterSamples(typingMethodEnum, body);
     throwSmallToast(`Clustering samples: ${sampleIds.length}`, "info");
-    const pollLimit = typingMethodEnum === TypingMethod.MINHASH
-      ? { timeoutSeconds: Number(baseElement.getAttribute("data-minhash-max-wait-seconds")) }
-      : undefined;
-    const result = (await pollJob(
-      (signal) => api.checkJobStatus(jobInfo.id, signal),
-      3000,
-      pollLimit,
+    const result = (await (
+      typingMethodEnum === TypingMethod.MINHASH
+        ? pollMinHashJob(api, jobInfo.id, Number(baseElement.getAttribute("data-minhash-max-wait-seconds")))
+        : pollJob(() => api.checkJobStatus(jobInfo.id), CLUSTER_POLL_INTERVAL_MS)
     )) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);

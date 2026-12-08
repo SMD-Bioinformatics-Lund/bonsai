@@ -2,33 +2,22 @@ import { ApiJobStatus } from "core/types";
 import { JobStatusEnum } from "core/types/enums";
 
 export async function pollJob<T extends ApiJobStatus>(
-  checkJobFn: (signal?: AbortSignal) => Promise<T>,
+  checkJobFn: () => Promise<T>,
   waitTime: number,
-  limit: number | { timeoutSeconds: number } = 100,
+  maxRetries = 100,
 ): Promise<T> {
-  let signal: AbortSignal | undefined;
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  if (typeof limit !== "number") {
-    const controller = new AbortController();
-    signal = controller.signal;
-    timeout = setTimeout(() => {
-      controller.abort(new Error(`Stopped waiting for the job after ${limit.timeoutSeconds} seconds.`));
-    }, limit.timeoutSeconds * 1000);
+  let retries = 0;
+  let result = await checkJobFn();
+
+  while (isJobRunning(result)) {
+    if (retries++ >= maxRetries) {
+      throw new Error(`Polling exceeded maximum retries (${maxRetries})`);
+    }
+    await wait(waitTime);
+    result = await checkJobFn();
   }
 
-  try {
-    for (let retries = 0; ; retries++) {
-      signal?.throwIfAborted();
-      const result = await checkJobFn(signal);
-      if (!isJobRunning(result)) return result;
-      if (typeof limit === "number" && retries >= limit) {
-        throw new Error(`Polling exceeded maximum retries (${limit})`);
-      }
-      await wait(waitTime, signal);
-    }
-  } finally {
-    if (timeout !== undefined) clearTimeout(timeout);
-  }
+  return result;
 }
 
 function isJobRunning(job: ApiJobStatus): boolean {
@@ -39,17 +28,6 @@ function isJobRunning(job: ApiJobStatus): boolean {
   return true;
 }
 
-function wait(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    signal?.throwIfAborted();
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
+function wait(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }

@@ -26,16 +26,16 @@ function setup({
   error = "ValueError: Duplicate names found", submissionError, typingMethod = "ska",
   sampleIds = ["sample-id-1", "sample-id-2", "sample-id-3", "sample-id-4"],
   samples = [], lookupError, minhashMaxWaitSeconds = 600, setTimeout = globalThis.setTimeout,
-  clearTimeout = globalThis.clearTimeout,
 } = {}) {
   const toasts = [], logs = [], requests = [], lookups = [];
   let hidden = 0;
   const button = {};
   const { pollJob } = loadModule("../web/js/core/api/polling/pollJob.ts", {
     require: () => ({ JobStatusEnum: { FINISHED: "finished", FAILED: "failed" } }),
-    AbortController, setTimeout, clearTimeout,
+    setTimeout,
   });
   const actions = loadModule("../web/js/core/actions/cluster-actions.ts", {
+    AbortController, setTimeout, clearTimeout: globalThis.clearTimeout,
     require: () => ({
       ApiError, pollJob,
       TypingMethod: { SKA: "ska", MINHASH: "minhash", MLST: "mlst", CGMLST: "cgmlst" },
@@ -101,6 +101,26 @@ test("MinHash checks every three seconds and aborts an in-flight check at its co
   await clustering;
   assert.equal(requestSignal.aborted, true);
   assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 7 seconds.", "error"]);
+});
+
+test("MinHash stops at the deadline even between status checks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = setup({ typingMethod: "minhash", minhashMaxWaitSeconds: 2 });
+  let checks = 0;
+  h.api.checkJobStatus = async () => {
+    checks++;
+    return { status: "pending" };
+  };
+
+  const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(2000);
+  await clustering;
+  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"]);
+
+  t.mock.timers.tick(3000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(checks, 1);
 });
 
 test("SKA keeps its default limit of 100 retries", async () => {
