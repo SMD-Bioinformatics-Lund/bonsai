@@ -25,24 +25,37 @@ function loadModule(relativePath, dependencies) {
 function setup({
   error = "ValueError: Duplicate names found", submissionError, typingMethod = "ska",
   sampleIds = ["sample-id-1", "sample-id-2", "sample-id-3", "sample-id-4"],
-  samples = [], lookupError,
+  samples = [], lookupError, maxWaitSeconds = 600,
 } = {}) {
   const toasts = [], logs = [], requests = [], lookups = [];
   let hidden = 0;
   const button = {};
   const { pollJob } = loadModule("../web/js/core/api/polling/pollJob.ts", {
     require: () => ({ JobStatusEnum: { FINISHED: "finished", FAILED: "failed" } }),
+    setTimeout: globalThis.setTimeout,
   });
   const actions = loadModule("../web/js/core/actions/cluster-actions.ts", {
+    AbortController: class extends AbortController {
+      constructor() {
+        super();
+        this.signal.throwIfAborted = undefined;
+      }
+    },
+    setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout,
     require: () => ({
       ApiError, pollJob,
       TypingMethod: { SKA: "ska", MINHASH: "minhash", MLST: "mlst", CGMLST: "cgmlst" },
-      DistanceMethod: { HAMMING: "hamming" }, ClusterMethod: { SINGLE: "single" },
+      DistanceMethod: { HAMMING: "hamming" }, ClusterMethod: { SINGLE: "single", MSTREE2: "MSTreeV2" },
       throwSmallToast: (...args) => toasts.push(args),
       showSpinner() {}, hideSpinner: () => { hidden++; },
     }),
     console: { error: (...args) => logs.push(args) },
-    document: { querySelector: () => ({ querySelector: () => button }) },
+    document: {
+      querySelector: () => ({
+        querySelector: () => button,
+        getAttribute: () => String(maxWaitSeconds),
+      }),
+    },
   });
   const element = { getAttribute: () => typingMethod };
   const api = {
@@ -60,6 +73,60 @@ function setup({
   };
   return { actions, api, element, sampleIds, toasts, logs, requests, lookups, hidden: () => hidden };
 }
+
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test("MinHash checks every three seconds and aborts an in-flight check at its configured deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 4 });
+  let checks = 0;
+  let requestSignal;
+  h.api.checkJobStatus = async (_id, signal) => {
+    checks++;
+    if (checks === 1) return { status: "pending" };
+    requestSignal = signal;
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  };
+
+  const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+  await tick();
+  t.mock.timers.tick(2999);
+  await tick();
+  assert.equal(checks, 1);
+  t.mock.timers.tick(1);
+  await tick();
+  assert.equal(checks, 2);
+  assert.equal(requestSignal.aborted, false);
+
+  t.mock.timers.tick(1000);
+  await clustering;
+  assert.equal(requestSignal.aborted, true);
+  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 4 seconds.", "error"]);
+});
+
+test("All clustering methods stop at the configured deadline between checks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const typingMethod of ["minhash", "mlst", "cgmlst", "ska"]) {
+    const h = setup({ typingMethod, maxWaitSeconds: 2 });
+    let checks = 0;
+    h.api.checkJobStatus = async () => {
+      checks++;
+      return { status: "pending" };
+    };
+
+    const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+    await tick();
+    t.mock.timers.tick(2000);
+    await clustering;
+    t.mock.timers.tick(1000);
+    await tick();
+
+    assert.equal(checks, 1, typingMethod);
+    assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"], typingMethod);
+  }
+});
 
 test("failed SNV job explains duplicate sequence IDs and logs diagnostics", async () => {
   const h = setup();

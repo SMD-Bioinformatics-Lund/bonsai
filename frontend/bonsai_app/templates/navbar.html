@@ -99,7 +99,8 @@
         <hr>
         <div class="row">
             <div class="col-auto">
-                <div id="basket-cluster-samples" class="dropdown">
+                <div id="basket-cluster-samples" class="dropdown"
+                     data-max-wait-seconds="{{ config.CLUSTER_MAX_WAIT_SECONDS }}">
                     <button 
                       class="btn btn-success dropdown-toggle" 
                       type="button" data-bs-toggle="dropdown"

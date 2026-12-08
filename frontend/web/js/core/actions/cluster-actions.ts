@@ -120,15 +120,26 @@ export async function clusterSamples(
       };
       break;
   }
+  let pollTimer: ReturnType<typeof setTimeout>;
   showSpinner(btn);
   try {
     // Submit the job and poll for updates.
     const jobInfo = await api.clusterSamples(typingMethodEnum, body);
     throwSmallToast(`Clustering samples: ${sampleIds.length}`, "info");
-    const result = (await pollJob(
-      () => api.checkJobStatus(jobInfo.id),
-      3000,
-    )) as ApiJobStatusNewick;
+    const maxWaitSeconds = Number(baseElement.getAttribute("data-max-wait-seconds"));
+    const controller = new AbortController();
+    const timeoutError = new Error(`Stopped waiting for the job after ${maxWaitSeconds} seconds.`);
+    const deadline = new Promise<never>((_, reject) => {
+      pollTimer = setTimeout(() => {
+        reject(timeoutError);
+        controller.abort();
+      }, maxWaitSeconds * 1000);
+    });
+    const job = pollJob(() => {
+      if (controller.signal.aborted) throw timeoutError;
+      return api.checkJobStatus(jobInfo.id, controller.signal);
+    }, 3000, Infinity);
+    const result = await Promise.race([job, deadline]) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);
   } catch (error) {
@@ -157,6 +168,7 @@ export async function clusterSamples(
       error,
     });
   } finally {
+    clearTimeout(pollTimer);
     hideSpinner(btn);
   }
 }

@@ -16,6 +16,7 @@ import { SampleBasketCounter } from "../../components/samples-basket-counter";
 import { BasketComponent } from "../../components/sample-basket";
 import { createGroupViewApi, GroupViewApi } from "./api";
 import { ApiSampleQcStatus } from "../../core/types";
+import { onEvent } from "../../utils/event-bus";
 
 import "../../components/group-list";
 import "../../components/group-selector";
@@ -278,6 +279,7 @@ export async function initGroupView(
 
   const groupSelectorContainer = document.getElementById("add-samples-to-group-container") as HTMLElement;
   if (groupSelectorContainer) {
+    if (!groupId) onEvent("samples:group-memberships-changed", () => window.location.reload());
     const addToGroupSelector = document.createElement("group-selector") as GroupSelector;
     addToGroupSelector.getGroupInfo = api.getGroups;
     addToGroupSelector.getSelectedSamples = table.getSelectedRows.bind(table);

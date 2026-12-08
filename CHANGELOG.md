@@ -43,7 +43,7 @@
 ### Fixed
 
 - Show columns selected in Group Edit by default, with Lab ID hidden until enabled. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
-- Show PVL and MRSA/MSSA after OH typing in the all-samples Overview and remove Tags from that view. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
+- Remove Tags from the All Samples overview. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
 - Show more columns in the group editor’s selector and keep the scroll position when toggling a column. [#712](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/712)
 - Use the displayed Bracken species for PVL and MRSA/MSSA and give AMRFinderPlus priority over VirulenceFinder for PVL, including completed reports with zero hits. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Display TBProfiler lineage fractions to two significant digits on the sample page. [#705](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/705)
@@ -211,6 +211,9 @@
 
 ### Changed
 
+- Show group memberships, sequencing dates, and analysis dates alongside upload dates in the All Samples overview. Remove STX, OH, PVL, and MRSA/MSSA from that view. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
+- Reload the All Samples overview after group membership edits to display the saved memberships. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
+- Make the browser wait for basket clustering configurable with `CLUSTER_MAX_WAIT_SECONDS`. The default is 600 seconds, with status checks at three-second intervals. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
 - Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and 695int it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
 - Rename the top navigation tab from Groups to Home. [#630](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/630)
 - Pin Python and Miniconda container bases to Bullseye-compatible versions for legacy deployment hardware. [#504](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/504)

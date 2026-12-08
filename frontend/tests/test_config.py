@@ -12,3 +12,13 @@ def test_session_cookie_name_from_environment(monkeypatch):
     app = app_module.create_app()
 
     assert app.config["SESSION_COOKIE_NAME"] == "bonsai_test_session"
+
+
+def test_cluster_max_wait_from_environment(monkeypatch):
+    monkeypatch.setenv("CLUSTER_MAX_WAIT_SECONDS", "900")
+    monkeypatch.setattr(app_module, "settings", Settings())
+
+    app = app_module.create_app()
+
+    assert app.config["CLUSTER_MAX_WAIT_SECONDS"] == 900
+    assert b'data-max-wait-seconds="900"' in app.test_client().get("/about").data

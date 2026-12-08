@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     request_timeout: int = Field(
         60, description="Timeout for requests to API in seconds."
     )
+    cluster_max_wait_seconds: int = Field(
+        600,
+        ge=1,
+        le=2_147_483,  # Largest whole-second delay supported by browser timers.
+        description="Maximum time in seconds for the browser to wait for a submitted basket clustering job.",
+    )
     # Session secret key
     secret_key: bytes = Field(
         b"not-so-secret", description="Secret key for encrypting session."

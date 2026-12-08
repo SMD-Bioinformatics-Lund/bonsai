@@ -35,11 +35,10 @@ DEFAULT_OVERVIEW_COLUMN_IDS = (
     "qc_status",
     "comments",
     "mlst_sequence_type",
-    "stx",
-    "oh",
-    "pvl",
-    "mrsa",
+    "groups",
     "created_at",
+    "sequencing_date",
+    "analysis_date",
 )
 
 OPTIONAL_OVERVIEW_COLUMN_IDS = ("external_sample_id",)

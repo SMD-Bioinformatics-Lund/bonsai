@@ -50,6 +50,11 @@ Frontend
 
 .. autopydantic_settings:: bonsai_app.config.Settings
 
+Set ``CLUSTER_MAX_WAIT_SECONDS`` on the frontend container to control
+how long the browser waits for a submitted basket clustering job. It defaults
+to 600 seconds. The browser checks job status every three seconds, and a job
+can continue running on the server after the browser stops waiting.
+
 To distinguish a stage or development instance, set these environment variables
 on the frontend container::
 
