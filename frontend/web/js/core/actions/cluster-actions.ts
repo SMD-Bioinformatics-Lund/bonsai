@@ -80,20 +80,20 @@ async function openGrapeTree(
   document.querySelector("#open-tree-form").remove();
 }
 
-async function pollMinHashJob(api: ApiService, jobId: string, timeoutSeconds: number) {
+async function pollClusteringJob(api: ApiService, jobId: string, timeoutSeconds: number) {
   const controller = new AbortController();
   const { signal } = controller;
+  const timeoutError = new Error(`Stopped waiting for the job after ${timeoutSeconds} seconds.`);
   let timer: ReturnType<typeof setTimeout>;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      const error = new Error(`Stopped waiting for the job after ${timeoutSeconds} seconds.`);
-      controller.abort(error);
-      reject(error);
+      reject(timeoutError);
+      controller.abort();
     }, timeoutSeconds * 1000);
   });
   try {
     const job = pollJob(() => {
-      signal.throwIfAborted();
+      if (signal.aborted) throw timeoutError;
       return api.checkJobStatus(jobId, signal);
     }, CLUSTER_POLL_INTERVAL_MS, Infinity);
     return await Promise.race([job, deadline]);
@@ -149,11 +149,8 @@ export async function clusterSamples(
     // Submit the job and poll for updates.
     const jobInfo = await api.clusterSamples(typingMethodEnum, body);
     throwSmallToast(`Clustering samples: ${sampleIds.length}`, "info");
-    const result = (await (
-      typingMethodEnum === TypingMethod.MINHASH
-        ? pollMinHashJob(api, jobInfo.id, Number(baseElement.getAttribute("data-minhash-max-wait-seconds")))
-        : pollJob(() => api.checkJobStatus(jobInfo.id), CLUSTER_POLL_INTERVAL_MS)
-    )) as ApiJobStatusNewick;
+    const maxWaitSeconds = Number(baseElement.getAttribute("data-max-wait-seconds"));
+    const result = await pollClusteringJob(api, jobInfo.id, maxWaitSeconds) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);
   } catch (error) {

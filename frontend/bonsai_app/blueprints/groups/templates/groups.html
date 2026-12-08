@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "shared.html" import search_similar_btn, add_to_basket_btn, qc_bulk_toggle, delete_samples_btn, sample_table %}
+{% from "cell_fmt.html" import group_badge %}
 
 {% block css %}
 {{ super() }}
@@ -45,6 +46,9 @@
             </div>
         </nav>
         {{ sample_table(table_data) }}
+        {% if current_user.is_admin %}
+            <template id="group-membership-badge-template">{{ group_badge('') }}</template>
+        {% endif %}
     </div>
 </div>
 <script src="{{ asset_url('group-view.js') }}"></script>

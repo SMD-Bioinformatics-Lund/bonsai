@@ -25,21 +25,27 @@ function loadModule(relativePath, dependencies) {
 function setup({
   error = "ValueError: Duplicate names found", submissionError, typingMethod = "ska",
   sampleIds = ["sample-id-1", "sample-id-2", "sample-id-3", "sample-id-4"],
-  samples = [], lookupError, minhashMaxWaitSeconds = 600, setTimeout = globalThis.setTimeout,
+  samples = [], lookupError, maxWaitSeconds = 600,
 } = {}) {
   const toasts = [], logs = [], requests = [], lookups = [];
   let hidden = 0;
   const button = {};
   const { pollJob } = loadModule("../web/js/core/api/polling/pollJob.ts", {
     require: () => ({ JobStatusEnum: { FINISHED: "finished", FAILED: "failed" } }),
-    setTimeout,
+    setTimeout: globalThis.setTimeout,
   });
   const actions = loadModule("../web/js/core/actions/cluster-actions.ts", {
-    AbortController, setTimeout, clearTimeout: globalThis.clearTimeout,
+    AbortController: class extends AbortController {
+      constructor() {
+        super();
+        this.signal.throwIfAborted = undefined;
+      }
+    },
+    setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout,
     require: () => ({
       ApiError, pollJob,
       TypingMethod: { SKA: "ska", MINHASH: "minhash", MLST: "mlst", CGMLST: "cgmlst" },
-      DistanceMethod: { HAMMING: "hamming" }, ClusterMethod: { SINGLE: "single" },
+      DistanceMethod: { HAMMING: "hamming" }, ClusterMethod: { SINGLE: "single", MSTREE2: "MSTreeV2" },
       throwSmallToast: (...args) => toasts.push(args),
       showSpinner() {}, hideSpinner: () => { hidden++; },
     }),
@@ -47,7 +53,7 @@ function setup({
     document: {
       querySelector: () => ({
         querySelector: () => button,
-        getAttribute: () => String(minhashMaxWaitSeconds),
+        getAttribute: () => String(maxWaitSeconds),
       }),
     },
   });
@@ -70,7 +76,7 @@ function setup({
 
 test("MinHash checks every three seconds and aborts an in-flight check at its configured deadline", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = setup({ typingMethod: "minhash", minhashMaxWaitSeconds: 7 });
+  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 7 });
   let checks = 0;
   let requestSignal;
   h.api.checkJobStatus = async (_id, signal) => {
@@ -105,7 +111,7 @@ test("MinHash checks every three seconds and aborts an in-flight check at its co
 
 test("MinHash stops at the deadline even between status checks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = setup({ typingMethod: "minhash", minhashMaxWaitSeconds: 2 });
+  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 2 });
   let checks = 0;
   h.api.checkJobStatus = async () => {
     checks++;
@@ -123,25 +129,24 @@ test("MinHash stops at the deadline even between status checks", async (t) => {
   assert.equal(checks, 1);
 });
 
-test("SKA keeps its default limit of 100 retries", async () => {
-  const delays = [];
-  const h = setup({
-    setTimeout(resolve, delay) {
-      delays.push(delay);
-      resolve();
-    },
-  });
-  let checks = 0;
-  h.api.checkJobStatus = async () => {
-    checks++;
-    return { status: "pending" };
-  };
+test("MLST, cgMLST, and SKA share the configured clustering wait", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const typingMethod of ["mlst", "cgmlst", "ska"]) {
+    const h = setup({ typingMethod, maxWaitSeconds: 2 });
+    let checks = 0;
+    h.api.checkJobStatus = async () => {
+      checks++;
+      return { status: "pending" };
+    };
 
-  await h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+    const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(2000);
+    await clustering;
 
-  assert.equal(checks, 101);
-  assert.deepEqual(delays, Array(100).fill(3000));
-  assert.deepEqual(h.toasts.at(-1), ["Polling exceeded maximum retries (100)", "error"]);
+    assert.equal(checks, 1);
+    assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"]);
+  }
 });
 
 test("failed SNV job explains duplicate sequence IDs and logs diagnostics", async () => {

@@ -146,12 +146,16 @@
     <td>{{ cell_info | join(', ') }}</td>
 {% endmacro %}
 
+{% macro group_badge(name) %}
+    <span class="me-1">
+        {{ bs.pill_with_tooltip(text=name, tooltip=name, bg_color="info") }}
+    </span>
+{% endmacro %}
+
 {% macro groups_renderer(cell_info) %}
     <td>
     {% for gr in cell_info %}
-        <span class="me-1">
-            {{ bs.pill_with_tooltip( text=gr.display_name, tooltip=gr.display_name, bg_color="info") }}
-        </span>
+        {{ group_badge(gr.display_name) }}
     {% endfor %}
     </td>
 {% endmacro %}
