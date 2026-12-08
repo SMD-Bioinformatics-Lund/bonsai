@@ -1,17 +1,11 @@
 """Specifies manifest"""
 
-from typing import Annotated
+from .analysis_summary import BRACKEN_SPECIES, analysis_summary_field
+from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest, PipelineStage
 
-from pydantic import Field
-
-from .types import BuilderArgs, ColumnFull, LookupSpec, Manifest
-
-BuilderSpec = Annotated[BuilderArgs | LookupSpec, Field(discriminator="kind")]
+BuilderSpec = BuilderArgs | LookupSpec | PipelineStage
 
 BUILDER_REGISTRY: dict[str, BuilderSpec] = {
-    "bracken": BuilderArgs(
-        selector={"software": "bracken"}, source_path="species_prediction"
-    ),
     "quast": BuilderArgs(selector={"software": "quast"}, source_path="qc_result"),
     "postalignqc": BuilderArgs(selector={"software": "postalignqc"}, source_path="qc_result"),
     "gambit": BuilderArgs(selector={"software": "gambit"}, source_path="qc_result"),
@@ -30,17 +24,9 @@ BUILDER_REGISTRY: dict[str, BuilderSpec] = {
         source_path="typing_result",
         exclude_fields=["emm_like_alleles"],
     ),
-    "stx": BuilderArgs(
-        selector={"software": "virulencefinder"}, source_path="typing_result"
-    ),
-    "o_type": BuilderArgs(
-        selector={"software": "serotypefinder", "type": "o_type"},
-        source_path="typing_result",
-    ),
-    "h_type": BuilderArgs(
-        selector={"software": "serotypefinder", "type": "h_type"},
-        source_path="typing_result",
-    ),
+    # Resolve these columns before the compiler can drop typing_result.
+    "stx": {"$set": {"stx": analysis_summary_field("stx")}},
+    "oh": {"$set": {"oh": analysis_summary_field("oh")}},
     "groups": LookupSpec(
         from_collection="sample_group_collection",
         as_field="groups_info",
@@ -55,6 +41,9 @@ BUILDER_REGISTRY: dict[str, BuilderSpec] = {
 MANIFEST = Manifest(
     columns=[
         ColumnFull(id="sample_id", label="Id", path="$sample_id", default_visible=True),
+        ColumnFull(
+            id="external_sample_id", label="Lab ID", path="$external_sample_id"
+        ),
         ColumnFull(
             id="sample_name", label="Name", path="$sample_name", default_visible=True
         ),
@@ -94,11 +83,6 @@ MANIFEST = Manifest(
             type="object",
         ),
         ColumnFull(
-            id="release_life_cycle",
-            label="Release life cycle",
-            path="$latest_pipeline_run.pipeline_info.definition.release_life_cycle",
-        ),
-        ColumnFull(
             id="sequencing_run",
             label="Sequencing run",
             path="$sequencing.sequencing_run_id",
@@ -113,6 +97,7 @@ MANIFEST = Manifest(
             id="sequencing_date",
             label="Sequencing date",
             path="$sequencing.sequenced_at",
+            type="date",
         ),
         ColumnFull(
             id="pipeline_version", label="Pipeline version", path="$latest_pipeline_run.pipeline_info.definition.version"
@@ -129,12 +114,25 @@ MANIFEST = Manifest(
         ),
         ColumnFull(
             id="bracken_scientific_name",
-            requires=["bracken"],
-            label="Bracken spp",
-            path="$bracken.scientific_name",
+            label="Bracken",
+            path=BRACKEN_SPECIES,
             default_visible=True,
         ),
-        ColumnFull(id="quast_n50", requires=["quast"], label="N50", path="$quast.n50"),
+        ColumnFull(
+            id="pvl",
+            label="PVL",
+            path=analysis_summary_field("pvl"),
+        ),
+        ColumnFull(
+            id="mrsa",
+            label="MRSA/MSSA",
+            path=analysis_summary_field("mrsa"),
+        ),
+        ColumnFull(id="quast_n50", requires=["quast"], label="N50", path="$quast.n50", type="number"),
+        ColumnFull(
+            id="quast_n_contigs", requires=["quast"], label="# Contigs",
+            path="$quast.n_contigs", type="number",
+        ),
         ColumnFull(
             id="quast_total_length",
             requires=["quast"],
@@ -166,15 +164,28 @@ MANIFEST = Manifest(
             path="$chewbbaca.n_novel",
         ),
         ColumnFull(
-            id="emm_type", requires=["emm"], label="EMM Type", path="$emm.emmtype"
+            id="emm_type", requires=["emm"], label="EMM Type", path="$emmtyper.emmtype"
         ),
         ColumnFull(
             id="emm_cluster",
             requires=["emm"],
             label="EMM Cluster",
-            path="$emm.emm_cluster",
+            path="$emmtyper.emm_cluster",
         ),
-        ColumnFull(id="stx", requires=["stx"], label="STX", path="$stx"),
+        ColumnFull(
+            id="stx",
+            requires=["stx"],
+            label="STX typing",
+            path="$stx",
+            default_visible=True,
+        ),
+        ColumnFull(
+            id="oh",
+            requires=["oh"],
+            label="OH typing",
+            path="$oh",
+            default_visible=True,
+        ),
         ColumnFull(
             id="postalignqc_pct_above_x",
             requires=["postalignqc"],
@@ -188,6 +199,14 @@ MANIFEST = Manifest(
             label="Mean coverage",
             path="$postalignqc.mean_cov",
             type="number",
+        ),
+        ColumnFull(
+            id="postalignqc_coverage_10", requires=["postalignqc"],
+            label="Cov > 10", path="$postalignqc.pct_above_x.10", type="number",
+        ),
+        ColumnFull(
+            id="postalignqc_coverage_30", requires=["postalignqc"],
+            label="Cov > 30", path="$postalignqc.pct_above_x.30", type="number",
         ),
         ColumnFull(
             id="postalignqc_median_cov",
