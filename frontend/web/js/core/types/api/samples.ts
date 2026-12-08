@@ -19,7 +19,6 @@ export interface SamplesDetails {
   assay: string;
   created_at: string;
   qc_status?: ApiSampleQcStatus | null;
-  groups?: { id: string; display_name: string }[];
 }
 
 export interface ApiSampleQcStatus {

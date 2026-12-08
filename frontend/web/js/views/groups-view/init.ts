@@ -105,35 +105,6 @@ function showSampleTable(table?: TableController): void {
   table?.getTable().columns.adjust();
 }
 
-function initMembershipCellRefresh(table: TableController, api: GroupViewApi) {
-  const badgeTemplate = document.querySelector<HTMLTemplateElement>("#group-membership-badge-template");
-  if (!badgeTemplate) return;
-
-  let refresh = Promise.resolve();
-  onEvent<{ sampleIds: string[] }>("samples:group-memberships-changed", ({ detail: { sampleIds } }) => {
-    if (!sampleIds.length) return;
-    // Apply refreshes in order so an earlier response cannot overwrite a later edit.
-    refresh = refresh.then(async () => {
-      const { data } = await api.getSamplesDetails({ sid: sampleIds, fields: ["sample_id", "groups"], limit: 0 });
-      const memberships = new Map(data.map(({ sample_id, groups }) => [sample_id, groups ?? []]));
-      table.updateCells([...memberships.keys()], "groups", (cell, sampleId) => {
-        cell.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((badge) => Tooltip.getInstance(badge)?.dispose());
-        cell.replaceChildren();
-        for (const group of memberships.get(sampleId)) {
-          const fragment = badgeTemplate.content.cloneNode(true) as DocumentFragment;
-          const badge = fragment.querySelector<HTMLElement>(".badge");
-          badge.textContent = group.display_name;
-          badge.title = group.display_name;
-          cell.append(fragment, " ");
-        }
-      });
-    }).catch((error) => {
-      console.error("Refreshing sample group memberships failed", error);
-      throwSmallToast("Could not refresh the Groups column. Reload the page to see current memberships.", "warning");
-    });
-  });
-}
-
 function initBasket(api: GroupViewApi): BasketState | void {
   const basketElement = document.querySelector("#basket-content") as HTMLElement;
   const counterElement = document.querySelector("#basket-counter-container") as HTMLElement;
@@ -281,7 +252,6 @@ export async function initGroupView(
 
   const addToBasketBtn = document.getElementById("add-to-basket-btn") as HTMLButtonElement;
   if (addToBasketBtn) addToBasketBtn.onclick = () => basket.addSamples(table.getSelectedRows());
-  initMembershipCellRefresh(table, api);
 
   const deleteSamplesBtn = document.getElementById("remove-samples-btn") as HTMLButtonElement;
   if (deleteSamplesBtn) deleteSamplesBtn.onclick = () => deleteSelectedSamples(table, api);
@@ -309,6 +279,7 @@ export async function initGroupView(
 
   const groupSelectorContainer = document.getElementById("add-samples-to-group-container") as HTMLElement;
   if (groupSelectorContainer) {
+    if (!groupId) onEvent("samples:group-memberships-changed", () => window.location.reload());
     const addToGroupSelector = document.createElement("group-selector") as GroupSelector;
     addToGroupSelector.getGroupInfo = api.getGroups;
     addToGroupSelector.getSelectedSamples = table.getSelectedRows.bind(table);

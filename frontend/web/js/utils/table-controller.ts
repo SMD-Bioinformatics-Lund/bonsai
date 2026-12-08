@@ -50,7 +50,7 @@ export class TableController {
   updateCells(
     rowIds: string[],
     columnId: string,
-    updateCell: (cell: HTMLTableCellElement, rowId: string) => void,
+    updateCell: (cell: HTMLTableCellElement) => void,
   ): HTMLTableCellElement[] {
     const columnIndex = this.table
       .columns()
@@ -67,7 +67,7 @@ export class TableController {
       const cell = this.table.cell(`#${rowId}`, columnIndex);
       const node = cell.node();
       if (node) {
-        updateCell(node, rowId);
+        updateCell(node);
         cell.invalidate("dom");
         updatedCells.push(node);
       }

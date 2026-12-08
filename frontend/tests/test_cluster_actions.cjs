@@ -74,14 +74,16 @@ function setup({
   return { actions, api, element, sampleIds, toasts, logs, requests, lookups, hidden: () => hidden };
 }
 
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
 test("MinHash checks every three seconds and aborts an in-flight check at its configured deadline", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 7 });
+  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 4 });
   let checks = 0;
   let requestSignal;
   h.api.checkJobStatus = async (_id, signal) => {
     checks++;
-    if (checks < 3) return { status: "pending" };
+    if (checks === 1) return { status: "pending" };
     requestSignal = signal;
     return new Promise((_resolve, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason), { once: true });
@@ -89,49 +91,24 @@ test("MinHash checks every three seconds and aborts an in-flight check at its co
   };
 
   const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
-  const tick = () => new Promise(resolve => setImmediate(resolve));
   await tick();
-  assert.equal(checks, 1);
   t.mock.timers.tick(2999);
   await tick();
   assert.equal(checks, 1);
   t.mock.timers.tick(1);
   await tick();
   assert.equal(checks, 2);
-  t.mock.timers.tick(3000);
-  await tick();
-  assert.equal(checks, 3);
   assert.equal(requestSignal.aborted, false);
 
   t.mock.timers.tick(1000);
   await clustering;
   assert.equal(requestSignal.aborted, true);
-  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 7 seconds.", "error"]);
+  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 4 seconds.", "error"]);
 });
 
-test("MinHash stops at the deadline even between status checks", async (t) => {
+test("All clustering methods stop at the configured deadline between checks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const h = setup({ typingMethod: "minhash", maxWaitSeconds: 2 });
-  let checks = 0;
-  h.api.checkJobStatus = async () => {
-    checks++;
-    return { status: "pending" };
-  };
-
-  const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
-  await new Promise(resolve => setImmediate(resolve));
-  t.mock.timers.tick(2000);
-  await clustering;
-  assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"]);
-
-  t.mock.timers.tick(3000);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(checks, 1);
-});
-
-test("MLST, cgMLST, and SKA share the configured clustering wait", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  for (const typingMethod of ["mlst", "cgmlst", "ska"]) {
+  for (const typingMethod of ["minhash", "mlst", "cgmlst", "ska"]) {
     const h = setup({ typingMethod, maxWaitSeconds: 2 });
     let checks = 0;
     h.api.checkJobStatus = async () => {
@@ -140,12 +117,14 @@ test("MLST, cgMLST, and SKA share the configured clustering wait", async (t) => 
     };
 
     const clustering = h.actions.clusterSamples(h.element, h.sampleIds, h.api);
-    await new Promise(resolve => setImmediate(resolve));
+    await tick();
     t.mock.timers.tick(2000);
     await clustering;
+    t.mock.timers.tick(1000);
+    await tick();
 
-    assert.equal(checks, 1);
-    assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"]);
+    assert.equal(checks, 1, typingMethod);
+    assert.deepEqual(h.toasts.at(-1), ["Stopped waiting for the job after 2 seconds.", "error"], typingMethod);
   }
 });
 

@@ -212,7 +212,7 @@
 ### Changed
 
 - Show group memberships, sequencing dates, and analysis dates alongside upload dates in the All Samples overview. Remove STX, OH, PVL, and MRSA/MSSA from that view. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
-- Refresh group membership badges in All Samples after edits. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
+- Reload the All Samples overview after group membership edits to display the saved memberships. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
 - Make the browser wait for basket clustering configurable with `CLUSTER_MAX_WAIT_SECONDS`. The default is 600 seconds, with status checks at three-second intervals. [#715](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/715)
 - Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and 695int it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
 - Rename the top navigation tab from Groups to Home. [#630](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/630)

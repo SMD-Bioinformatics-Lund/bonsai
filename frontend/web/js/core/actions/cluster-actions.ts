@@ -4,8 +4,6 @@ import { ApiJobStatusNewick, ApiClusterInput } from "../types";
 import { ClusterMethod, DistanceMethod, TypingMethod } from "../types/enums";
 import { hideSpinner, showSpinner } from "./spinner-actions";
 
-const CLUSTER_POLL_INTERVAL_MS = 3000;
-
 type ApiProblemDetails = {
   detail?: unknown;
 };
@@ -80,28 +78,6 @@ async function openGrapeTree(
   document.querySelector("#open-tree-form").remove();
 }
 
-async function pollClusteringJob(api: ApiService, jobId: string, timeoutSeconds: number) {
-  const controller = new AbortController();
-  const { signal } = controller;
-  const timeoutError = new Error(`Stopped waiting for the job after ${timeoutSeconds} seconds.`);
-  let timer: ReturnType<typeof setTimeout>;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      reject(timeoutError);
-      controller.abort();
-    }, timeoutSeconds * 1000);
-  });
-  try {
-    const job = pollJob(() => {
-      if (signal.aborted) throw timeoutError;
-      return api.checkJobStatus(jobId, signal);
-    }, CLUSTER_POLL_INTERVAL_MS, Infinity);
-    return await Promise.race([job, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 // cluter all samples in basket
 export async function clusterSamples(
   element: HTMLLinkElement,
@@ -144,13 +120,26 @@ export async function clusterSamples(
       };
       break;
   }
+  let pollTimer: ReturnType<typeof setTimeout>;
   showSpinner(btn);
   try {
     // Submit the job and poll for updates.
     const jobInfo = await api.clusterSamples(typingMethodEnum, body);
     throwSmallToast(`Clustering samples: ${sampleIds.length}`, "info");
     const maxWaitSeconds = Number(baseElement.getAttribute("data-max-wait-seconds"));
-    const result = await pollClusteringJob(api, jobInfo.id, maxWaitSeconds) as ApiJobStatusNewick;
+    const controller = new AbortController();
+    const timeoutError = new Error(`Stopped waiting for the job after ${maxWaitSeconds} seconds.`);
+    const deadline = new Promise<never>((_, reject) => {
+      pollTimer = setTimeout(() => {
+        reject(timeoutError);
+        controller.abort();
+      }, maxWaitSeconds * 1000);
+    });
+    const job = pollJob(() => {
+      if (controller.signal.aborted) throw timeoutError;
+      return api.checkJobStatus(jobInfo.id, controller.signal);
+    }, 3000, Infinity);
+    const result = await Promise.race([job, deadline]) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);
   } catch (error) {
@@ -179,6 +168,7 @@ export async function clusterSamples(
       error,
     });
   } finally {
+    clearTimeout(pollTimer);
     hideSpinner(btn);
   }
 }
