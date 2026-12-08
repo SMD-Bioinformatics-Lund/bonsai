@@ -1,3 +1,3 @@
 """API version"""
 
-VERSION = "3.0.0-rc24"
+VERSION = "3.0.0-rc25"

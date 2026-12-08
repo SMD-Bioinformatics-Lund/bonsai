@@ -25,13 +25,14 @@ function loadModule(relativePath, dependencies) {
 function setup({
   error = "ValueError: Duplicate names found", submissionError, typingMethod = "ska",
   sampleIds = ["sample-id-1", "sample-id-2", "sample-id-3", "sample-id-4"],
-  samples = [], lookupError,
+  samples = [], lookupError, setTimeout = globalThis.setTimeout,
 } = {}) {
   const toasts = [], logs = [], requests = [], lookups = [];
   let hidden = 0;
   const button = {};
   const { pollJob } = loadModule("../web/js/core/api/polling/pollJob.ts", {
     require: () => ({ JobStatusEnum: { FINISHED: "finished", FAILED: "failed" } }),
+    setTimeout,
   });
   const actions = loadModule("../web/js/core/actions/cluster-actions.ts", {
     require: () => ({
@@ -60,6 +61,30 @@ function setup({
   };
   return { actions, api, element, sampleIds, toasts, logs, requests, lookups, hidden: () => hidden };
 }
+
+test("MinHash polls for up to 200 retries while SKA keeps the default limit", async () => {
+  for (const [typingMethod, retryLimit] of [["minhash", 200], ["ska", 100]]) {
+    const delays = [];
+    const h = setup({
+      typingMethod,
+      setTimeout(resolve, delay) {
+        delays.push(delay);
+        resolve();
+      },
+    });
+    let checks = 0;
+    h.api.checkJobStatus = async () => {
+      checks++;
+      return { status: "pending" };
+    };
+
+    await h.actions.clusterSamples(h.element, h.sampleIds, h.api);
+
+    assert.equal(checks, retryLimit + 1);
+    assert.deepEqual(delays, Array(retryLimit).fill(3000));
+    assert.deepEqual(h.toasts.at(-1), [`Polling exceeded maximum retries (${retryLimit})`, "error"]);
+  }
+});
 
 test("failed SNV job explains duplicate sequence IDs and logs diagnostics", async () => {
   const h = setup();

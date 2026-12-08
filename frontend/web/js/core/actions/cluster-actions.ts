@@ -128,6 +128,7 @@ export async function clusterSamples(
     const result = (await pollJob(
       () => api.checkJobStatus(jobInfo.id),
       3000,
+      typingMethodEnum === TypingMethod.MINHASH ? 200 : undefined,
     )) as ApiJobStatusNewick;
 
     openGrapeTree(result.result, sampleIds, typingMethodEnum);

@@ -43,7 +43,7 @@
 ### Fixed
 
 - Show columns selected in Group Edit by default, with Lab ID hidden until enabled. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
-- Show PVL and MRSA/MSSA after OH typing in the all-samples Overview and remove Tags from that view. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
+- Remove Tags from the All Samples overview. [#711](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/711)
 - Show more columns in the group editor’s selector and keep the scroll position when toggling a column. [#712](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/712)
 - Use the displayed Bracken species for PVL and MRSA/MSSA and give AMRFinderPlus priority over VirulenceFinder for PVL, including completed reports with zero hits. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Display TBProfiler lineage fractions to two significant digits on the sample page. [#705](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/705)
@@ -211,6 +211,8 @@
 
 ### Changed
 
+- Show group memberships in the All Samples overview in place of STX, OH, PVL, and MRSA/MSSA. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
+- Give MinHash clustering up to 200 polling retries at three-second intervals. [#PR](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/PR)
 - Show sample counts, requested file checks, and available MinHash settings in Doctor summaries. Cron alerts include the summary on clean runs and 695int it before affected samples and incomplete checks. Alerts now list up to 20 affected samples per check by default. [#668](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/668)
 - Rename the top navigation tab from Groups to Home. [#630](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/630)
 - Pin Python and Miniconda container bases to Bullseye-compatible versions for legacy deployment hardware. [#504](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/504)

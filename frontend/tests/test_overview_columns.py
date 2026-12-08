@@ -13,7 +13,7 @@ from bonsai_app.extensions import login_manager
 OVERVIEW_IDS = [
     "sample_id", "sample_name", "lims_id", "assay",
     "sequencing_run", "bracken_scientific_name", "qc_status", "comments",
-    "mlst_sequence_type", "stx", "oh", "pvl", "mrsa", "created_at",
+    "mlst_sequence_type", "groups", "created_at",
     "external_sample_id",
 ]
 
@@ -29,7 +29,9 @@ def overview_client(app, user_obj, monkeypatch):
                     "postalignqc_pct_above_x": "object", "groups": "object",
                     "quast_n50": "number"}
     # A visible extra column must not automatically expand the overview either.
-    ids = OVERVIEW_IDS + ["tags", "groups", "postalignqc_pct_above_x", "quast_n50", "analysis_date"]
+    ids = OVERVIEW_IDS + [
+        "tags", "stx", "oh", "pvl", "mrsa", "postalignqc_pct_above_x", "quast_n50", "analysis_date",
+    ]
     columns = [
         {"id": key, "label": key, "type": column_types.get(key, "string"),
          "sortable": True, "default_visible": key not in OVERVIEW_IDS or key == "external_sample_id"}
@@ -42,7 +44,10 @@ def overview_client(app, user_obj, monkeypatch):
         "pvl": "PVL pos", "mrsa": "MRSA",
         "created_at": "2026-10-15T12:34:56", "mlst_sequence_type": 0,
         "stx": "stx1, stx2", "oh": "O157:H7",
-        "groups": [{"id": "group-1", "display_name": "Excluded membership"}],
+        "groups": [
+            {"id": "group-1", "display_name": "Example group"},
+            {"id": "group-2", "display_name": "Second group"},
+        ],
         "postalignqc_pct_above_x": {"10": "excluded-coverage-value"},
         "quast_n50": 123456789,
     }
@@ -81,12 +86,13 @@ def test_overview_requests_only_selected_fields_and_renders_all_of_them(overview
     qc_header = re.search(r'<th\s+data-column-id="qc_status"[^>]*>', table).group()
     assert 'data-searchable="true"' in qc_header
     assert "EXTERNAL-456" in table
-    assert "PVL pos" in table
-    assert "MRSA" in table
-    assert "stx1, stx2" in table
-    assert "O157:H7" in table
+    assert "Example group" in table
+    assert "Second group" in table
+    assert "PVL pos" not in table
+    assert "MRSA" not in table
+    assert "stx1, stx2" not in table
+    assert "O157:H7" not in table
     assert '<a href="/sample/sample-1">Open</a>' in table
-    assert b"Excluded membership" not in response.data
     assert b"excluded-coverage-value" not in response.data
     assert b"123,456,789" not in response.data
 
