@@ -1,3 +1,3 @@
 """Bonsai frontend version."""
 
-VERSION = "3.0.0-rc25"
+VERSION = "3.0.0"

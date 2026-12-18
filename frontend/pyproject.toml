@@ -40,6 +40,9 @@ test = [
   "beautifulsoup4",
 ]
 
+[tool.setuptools.dynamic]
+version = { attr = "bonsai_app.__version__" }
+
 [tool.setuptools]
 include-package-data = true
 zip-safe = true

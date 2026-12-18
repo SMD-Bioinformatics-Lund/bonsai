@@ -2,6 +2,14 @@
 
 ### Added
 
+### Fixed
+
+### Changed
+
+## [v3.0.0]
+
+### Added
+
 - Add optional PVL and MRSA/MSSA columns for Staphylococcus samples, with summaries saved on upload. [#704](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/704)
 - Add a script to preview and refresh PVL, MRSA/MSSA, STX and OH summary fields for selected samples. [#710](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/710)
 - Let Doctor alerts display UUIDs, Lab IDs, or LIMS IDs and group samples with the same findings into copyable columns. [#695](https://github.com/SMD-Bioinformatics-Lund/bonsai/pull/695)
