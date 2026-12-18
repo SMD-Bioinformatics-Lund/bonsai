@@ -138,4 +138,4 @@ jobs:
                               allele_cluster_service/allele_cluster_service \
                               ska_service/ska_service \
                               notification_service/bonsai_notification \
-                              audit_log_service/audit_log_service \
+                              audit_log_service/audit_log_service
