@@ -29,7 +29,7 @@ dependencies = [
   "pandas==2.1.3",
   "redis",
   "rq==2.5.0",
-  "pymongo==4.15.4",
+  "pymongo==4.18.3",
   "uvicorn[standard]==0.25.0",
   "uuid-utils",
 ]
