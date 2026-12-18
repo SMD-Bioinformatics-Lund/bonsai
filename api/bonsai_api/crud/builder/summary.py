@@ -131,6 +131,8 @@ def compile_summary_pipeline(
             elif isinstance(spec, LookupSpec):
                 # run lookup function
                 pipeline.extend(build_lookup_stage(spec=spec, db=db))
+            elif isinstance(spec, dict):
+                pipeline.append(spec)
             else:
                 raise RuntimeError(f"Dont know how to process: {spec}")
 
