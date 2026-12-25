@@ -82,7 +82,8 @@ ANTIBIOTICS = tuple(
         AntibioticInfo(
             name="unknown analog of d-alanine", family="analog of d-alanine"
         ),
-        AntibioticInfo(name="d-cycloserine", family="analog of d-alanine"),
+        AntibioticInfo(name="cycloserine", family="analog of d-alanine"),
+        AntibioticInfo(name="terizidone", family="analog of d-alanine"),
         AntibioticInfo(name="unknown beta-lactam", family="beta-lactam"),
         AntibioticInfo(name="amoxicillin", family="beta-lactam"),
         AntibioticInfo(name="amoxicillin+clavulanic acid", family="beta-lactam"),
@@ -200,6 +201,7 @@ ANTIBIOTICS = tuple(
         AntibioticInfo(name="tigecycline", family="tetracycline"),
         AntibioticInfo(name="unknown thioamide", family="thioamide"),
         AntibioticInfo(name="ethionamide", family="thioamide"),
+        AntibioticInfo(name="prothionamide", family="thioamide"),
         AntibioticInfo(name="unknown unspecified", family="unspecified"),
         AntibioticInfo(name="ethambutol", family="unspecified"),
         AntibioticInfo(name="cephalosporins", family="under_development"),
@@ -209,5 +211,7 @@ ANTIBIOTICS = tuple(
         AntibioticInfo(name="levofloxacin", family=AntiboiticFamily.QUINOLONE),
         AntibioticInfo(name="moxifloxacin", family=AntiboiticFamily.FLUOROQUINOLONE),
         AntibioticInfo(name="delamanid", family=AntiboiticFamily.NITROIMIDAZOLE),
+        AntibioticInfo(name="pretomanid", family=AntiboiticFamily.NITROIMIDAZOLE),
+        AntibioticInfo(name="rifapentine", family=AntiboiticFamily.RIFAMYCIN),
     ]
 )

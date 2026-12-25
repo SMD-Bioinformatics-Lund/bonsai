@@ -400,6 +400,29 @@ def get_who_group_from_tbprofiler_comment(comment: Dict[str, str]) -> str | None
     return None
 
 
+def get_tbprofiler_resistance_level(variant: Dict[str, Any], interpretations: Any) -> str | None:
+    """Resistance level TbProfiler expects for a variant, from its drug level calls."""
+    gene = variant.get("reference_sequence")
+    if not gene or not interpretations:
+        return None
+
+    changes = {
+        f"{gene}:{variant.get(field)}"
+        for field in ("hgvs_aa_change", "hgvs_nt_change")
+        if variant.get(field)
+    }
+    levels = {
+        (interpretation.get("resistance_level") or "").lower()
+        for interpretation in interpretations
+        if changes & set(interpretation.get("mechanisms") or [])
+    }
+    if "high" in levels:
+        return "high"
+    if "low" in levels:
+        return "low"
+    return None
+
+
 def format_tbprofiler_db_annotation(comment: Dict[str, str]) -> str:
     """Shorten TbProfiler source annotation."""
     db_names = {
@@ -442,4 +465,5 @@ FILTERS: dict[str, Callable[..., Any]] = {
     "n_results_with_resistance": n_results_with_resistance,
     "lookup_who_group": get_who_group_from_tbprofiler_comment,
     "fmt_db_annotation": format_tbprofiler_db_annotation,
+    "tbprofiler_resistance_level": get_tbprofiler_resistance_level,
 }

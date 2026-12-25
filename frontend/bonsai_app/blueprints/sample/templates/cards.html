@@ -696,10 +696,10 @@
     {{ phenotype.name | capitalize }}
 </span>
 {# Add tag for expected resistance level #}
-{% if phenotype.resistance_level == "low" %}
-    <span class="badge text-bg-secondary"
+{% if phenotype.resistance_level in ["low", "high"] %}
+    <span class="badge {{ "text-bg-danger" if phenotype.resistance_level == "high" else "text-bg-secondary" }}"
             data-bs-toggle="tooltip" data-bs-placement="top"
-            data-bs-title="{{ phenotype.resistance_level | capitalize | default("-") }}">
+            data-bs-title="{{ phenotype.resistance_level | capitalize | default("-") }} level resistance">
             {{ phenotype.resistance_level[:2].upper() }}
     </span>
 {% endif %}
@@ -714,8 +714,65 @@
 {% endmacro %}
 
 
+{% macro tbprofiler_drug_interpretation(result) %}
+{% set interpretations = result.drug_interpretations | default([], true) %}
+{% if interpretations %}
+    <h5 class="card-title">
+        Drug interpretation
+        {% if result.resistance_type %}
+            <span class="badge text-bg-danger align-middle">{{ result.resistance_type }}</span>
+        {% endif %}
+    </h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <td scope="col">Drug</td>
+                    <td scope="col">Call</td>
+                    <td scope="col">Mechanism</td>
+                </tr>
+            </thead>
+            <tbody class="table-group-divider">
+                {% for drug in interpretations %}
+                    <tr>
+                        <td>{{ drug.drug | capitalize }}</td>
+                        <td class="text-nowrap">
+                            <span class="badge {{ "text-bg-warning" if drug.interpretation == "W" else "text-bg-danger" }}"
+                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                    data-bs-title="{{ "Warning, see comment" if drug.interpretation == "W" else "Resistant" }}">
+                                {{ drug.interpretation }}
+                            </span>
+                            {% if drug.intrinsic %}
+                                <span class="badge text-bg-secondary">Intrinsic</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ drug.mechanisms | reject("equalto", "intrinsic_resistance") | join(", ") | default("-", true) }}
+                            {% for comment in drug.comments %}
+                                <div class="small {{ "text-warning-emphasis" if "WARNING" in comment else "text-muted" }}">{{ comment }}</div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set shown_comments = interpretations | map(attribute="comments") | sum(start=[]) %}
+    {% set unshown_notes = result.notes | default([], true) | reject("in", shown_comments) | list %}
+    {% if unshown_notes %}
+        <ul class="small text-muted">
+            {% for note in unshown_notes %}
+                <li>{{ note }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endif %}
+{% endmacro %}
+
+
 {% macro tbprofiler_amr_prediction(analysis, extended=False, curated_only=False) %}
 <div>
+    {{ tbprofiler_drug_interpretation(analysis.result) }}
     {% set variants = analysis.result.variants | default([], true) %}
     {% if curated_only %}
         {% set variants = variants | selectattr("curation") | selectattr("curation.decision", "equalto", "accept") | list %}
@@ -766,6 +823,7 @@
                                            data-analysis-type="{{ analysis.analysis_type }}"
                                            data-analysis-id="{{ analysis.analysis_id }}"
                                            data-predicted-resistance="{{ variant.phenotypes | default([], true) | selectattr('name') | map(attribute='name') | list | tojson | forceescape }}"
+                                           data-resistance-level="{{ variant | tbprofiler_resistance_level(analysis.result.drug_interpretations | default([], true)) | default('', true) }}"
                                     >
                                 </td>
                             {% endif %}
@@ -850,7 +908,7 @@
                                 {% for phenotype in variant.phenotypes %}
                                     <li>
                                         {{ fmt_resistance_info(phenotype) }}
-                                        {% if phenotype.source is not none %}
+                                        {% if phenotype.source %}
                                             <span class="badge text-bg-secondary"
                                                 data-bs-toggle="tooltip" data-bs-placement="top"
                                                 data-bs-title="{{ phenotype.source | default("-") }}">
@@ -864,6 +922,13 @@
                                                 {{ phenotype | lookup_who_group }}
                                             </span>
                                         {% endif %}
+                                        {% for comment in phenotype.reference | default([], true) %}
+                                            {% if comment %}
+                                                <i class="bi {{ "bi-exclamation-triangle text-warning" if "WARNING" in comment else "bi-info-circle text-secondary" }}"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    data-bs-title="{{ comment }}"></i>
+                                            {% endif %}
+                                        {% endfor %}
                                     </li>
                                 {% endfor %}
                                 </ul>
