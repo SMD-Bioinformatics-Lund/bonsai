@@ -7,6 +7,7 @@ const selectedVariants = new Map<string, {
   analysis_id: string;
   analysis_type: string;
   predictedResistance: Set<string>;
+  resistanceLevel: string;
 }>();
 
 const choiceOptions = { searchEnabled: true, itemSelectText: "", shouldSort: false };
@@ -74,6 +75,15 @@ function initCurationForm(): (() => void) | undefined {
     confirm.disabled = selectedVariants.size === 0 || !hasDecisionDetails;
   }
 
+  function presetResistanceLevel(): void {
+    const levelsOfSelected = Array.from(selectedVariants.values(), variant => variant.resistanceLevel);
+    const onlyLowLevel =
+      levelsOfSelected.length > 0 && levelsOfSelected.every(level => level === "low");
+    levels.forEach(level => {
+      level.checked = level.value === (onlyLowLevel ? "low" : "high");
+    });
+  }
+
   function updateDecision(): void {
     rejection.disabled = !reject.checked;
     levels.forEach(level => { level.disabled = reject.checked; });
@@ -100,6 +110,7 @@ function initCurationForm(): (() => void) | undefined {
     }
     choices.removeActiveItems();
     choices.setChoiceByValue(shared.map(value => antibioticValues.get(value)));
+    presetResistanceLevel();
     updateConfirm();
   };
 }
@@ -152,6 +163,7 @@ function selectVariant(element: HTMLInputElement): void {
       predictedResistance: new Set(
         predictions.map(name => name.trim().toLowerCase()).filter(Boolean),
       ),
+      resistanceLevel: element.dataset.resistanceLevel ?? "",
     });
   } else {
     selectedVariants.delete(key);

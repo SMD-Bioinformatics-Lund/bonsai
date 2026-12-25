@@ -2,9 +2,18 @@
 
 ### Added
 
+- Show the TB-Profiler drug interpretation above the variants table and on the sample summary: the call per drug (`R`, `R (high)`, `R (low)`, `W`), the variants or rules behind it, intrinsic resistance and the resistance type. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
+- Tag high level resistance (HI) beside the existing low level tag and print the catalogue comment under each variant, so WHO v3 rules such as the ahpC compensation are visible. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
+- Add rifapentine, prothionamide, terizidone and pretomanid to the antibiotic list. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
+
 ### Fixed
 
+- Leave out the annotation source badge when a variant annotation has no source, instead of rendering an empty badge. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
+
 ### Changed
+
+- Preselect the curation resistance level from TB-Profiler, low only when the drug call is `R (low)`. The curator can still change it. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
+- Rename `d-cycloserine` to `cycloserine` in the antibiotic list, which is what TB-Profiler calls it. [#717](https://github.com/SMD-Bioinformatics-Lund/bonsai/issues/717)
 
 ## [v3.0.0]
 
